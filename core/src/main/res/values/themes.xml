@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppCompat parent: required for in-app language switching and the Cast route dialog. -->
+    <style name="Theme.AUT" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/aut_gold</item>
+        <item name="colorPrimaryDark">@color/aut_ink</item>
+        <item name="colorAccent">@color/aut_gold</item>
+        <item name="android:windowBackground">@color/aut_ink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/aut_ink</item>
+        <item name="android:textColorPrimary">@color/aut_text</item>
+    </style>
+    <style name="Theme.AUT.Player">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

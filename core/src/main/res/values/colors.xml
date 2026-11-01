@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aut_ink">#FF0A0A0F</color>
+    <color name="aut_surface">#FF15151D</color>
+    <color name="aut_gold">#FFF0B43C</color>
+    <color name="aut_teal">#FF2EC4B6</color>
+    <color name="aut_text">#FFF2F2F5</color>
+</resources>

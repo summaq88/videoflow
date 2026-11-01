@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Arabic Universal TV</string>
+    <string name="app_tagline">Arabic &amp; world TV in one place</string>
+
+    <string name="cat_arabic">Arabic Channels</string>
+    <string name="cat_international">International</string>
+    <string name="cat_sports">Sports &amp; Football</string>
+    <string name="cat_news">News</string>
+    <string name="cat_movies">Movies</string>
+    <string name="cat_series">Series</string>
+    <string name="cat_kids">Kids</string>
+    <string name="cat_documentary">Documentaries</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_guide">Guide</string>
+    <string name="nav_sports">Sports</string>
+    <string name="nav_library">My List</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="badge_free">FREE</string>
+    <string name="badge_subscription">SUBSCRIPTION</string>
+    <string name="badge_live">LIVE</string>
+    <string name="free">Free</string>
+    <string name="subscription">Subscription</string>
+
+    <string name="continue_watching">Continue watching</string>
+    <string name="recommended">Recommended for you</string>
+    <string name="providers">Streaming partners</string>
+    <string name="upcoming_matches">Upcoming matches</string>
+    <string name="favorites">Favorites</string>
+    <string name="recently_watched">Recently watched</string>
+    <string name="empty_favorites">Channels you favorite will appear here.</string>
+    <string name="empty_recents">Nothing watched yet.</string>
+
+    <string name="search_hint">Search channels, providers, matches…</string>
+    <string name="voice_search">Voice search</string>
+    <string name="voice_unavailable">Voice search isn\'t available on this device.</string>
+    <string name="voice_prompt">Say a channel or program name</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_country">Country</string>
+    <string name="filter_language">Language</string>
+    <string name="filter_provider">Provider</string>
+    <string name="filter_access">Access</string>
+    <string name="filter_all">All</string>
+    <string name="clear_filters">Clear</string>
+    <string name="no_results">No results. Try another word or remove a filter.</string>
+    <string name="results_count">%1$d results</string>
+
+    <string name="play">Watch now</string>
+    <string name="open_provider">Open %1$s</string>
+    <string name="open_official">Open official stream</string>
+    <string name="add_favorite">Add to My List</string>
+    <string name="remove_favorite">Remove from My List</string>
+    <string name="requires_subscription">Requires a subscription — opens in the official app</string>
+    <string name="watch_on">Watch on %1$s</string>
+
+    <string name="tracks">Quality &amp; tracks</string>
+    <string name="tracks_quality">Quality</string>
+    <string name="tracks_audio">Audio</string>
+    <string name="tracks_subtitles">Subtitles</string>
+    <string name="auto">Auto</string>
+    <string name="off">Off</string>
+    <string name="no_options">Not available for this stream</string>
+    <string name="reconnecting">Reconnecting… (attempt %1$d)</string>
+    <string name="playback_error">Playback failed. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="now_playing">Now</string>
+    <string name="up_next">Next</string>
+    <string name="tv_hint_zap">▲▼ change channel · MENU tracks</string>
+    <string name="cast">Cast</string>
+    <string name="back">Back</string>
+    <string name="picture_in_picture">Picture-in-picture</string>
+
+    <string name="remind_me">Remind me</string>
+    <string name="reminder_on">Reminder set</string>
+    <string name="reminder_title">Match starting soon</string>
+    <string name="reminder_channel_name">Match reminders</string>
+    <string name="reminder_text">%1$s starts in 10 minutes</string>
+    <string name="live_now">Live now</string>
+    <string name="no_events">No upcoming matches in the schedule.</string>
+
+    <string name="language">App language</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="clear_history">Clear watch history</string>
+    <string name="history_cleared">Watch history cleared</string>
+    <string name="refresh_catalog">Refresh channel catalog</string>
+    <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="legal_notice">Arabic Universal TV plays only free, publicly available or licensed streams. Subscription services (beIN SPORTS/TOD, OSN+, Netflix, Shahid and others) open in their official apps, where you sign in with your own account.</string>
+</resources>
