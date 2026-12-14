@@ -80,7 +80,7 @@ fun AppRoot(vm: MainViewModel, nav: NavRequest?) {
             item(selected = screen == Screen.HOME, onClick = { screen = Screen.HOME }, modifier = Modifier.testTag("nav_home"),
                 icon = { Icon(Icons.Filled.Home, null) }, label = { Text(stringResource(R.string.nav_home)) })
             item(selected = screen == Screen.DOWNLOADS, onClick = { screen = Screen.DOWNLOADS }, modifier = Modifier.testTag("nav_downloads"),
-                icon = { BadgedBox(badge = { if (activeCount > 0) Badge { Text("$activeCount") } }) { Icon(VfIcons.Download, null) } },
+                icon = { BadgedBox(badge = { if (activeCount > 0) Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$activeCount") } }) { Icon(VfIcons.Download, null) } },
                 label = { Text(stringResource(R.string.nav_downloads)) })
             item(selected = screen == Screen.SETTINGS, onClick = { screen = Screen.SETTINGS }, modifier = Modifier.testTag("nav_settings"),
                 icon = { Icon(Icons.Filled.Settings, null) }, label = { Text(stringResource(R.string.nav_settings)) })

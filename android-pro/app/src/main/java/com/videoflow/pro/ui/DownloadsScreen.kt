@@ -85,7 +85,7 @@ fun DownloadsScreen(vm: MainViewModel, initialTab: DlTab, onPlay: (DownloadItem)
                 Tab(selected = tab == t, onClick = { tab = t }, modifier = Modifier.testTag("tab_${t.name}"), text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(t.res))
-                        if (n > 0) { Spacer(Modifier.width(6.dp)); Badge { Text("$n") } }
+                        if (n > 0) { Spacer(Modifier.width(6.dp)); Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text("$n") } }
                     }
                 })
             }
@@ -128,7 +128,7 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
                         if (size > 0) add(Progress.humanBytes(size))
                         if (audio) add(item.format.uppercase())
                         else {
-                            add(if (item.height > 0) Formats.heightLabel(item.height) else if (item.quality == "best") stringResource(R.string.q_best) else Formats.label(item.quality))
+                            add(if (item.height > 0) Formats.heightLabel(minOf(item.width.takeIf { it > 0 } ?: item.height, item.height)) else if (item.quality == "best") stringResource(R.string.q_best) else Formats.label(item.quality))
                             add(item.format.uppercase())
                         }
                         item.durationSec?.let { add(Progress.humanDuration(it)) }

@@ -221,10 +221,21 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             try { withContext(Dispatchers.IO) { Graph.publisher.publish(f, "$title$label." + f.name.substringAfterLast('.'), s.location, s.customTreeUri).uri.toString() } } catch (e: Exception) { null }
         }
         val thumb = item.thumbPath ?: Graph.thumbs.fetch(item.thumbnailUrl)?.absolutePath
+        // Resolution from the file itself (yt-dlp's info is missing for direct links and wrong for audio).
+        var w = 0; var h = 0
+        if (published.mime.startsWith("video/")) try {
+            val mmr = android.media.MediaMetadataRetriever()
+            mmr.setDataSource(applicationContext, published.uri)
+            w = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: r.width
+            h = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: r.height
+            val rot = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (rot == 90 || rot == 270) { val t = w; w = h; h = t }
+            mmr.release()
+        } catch (e: Exception) { w = r.width; h = r.height }
         val done = (dao.get(item.id) ?: item).copy(
             title = title, state = DlState.COMPLETED, progress = 1f, speedBps = 0, etaSec = -1,
             fileUri = published.uri.toString(), fileName = published.name, mime = published.mime, location = published.location,
-            fileSize = published.size, width = r.width, height = r.height, extraUris = extras.joinToString("\n").ifEmpty { null },
+            fileSize = published.size, width = w, height = h, extraUris = extras.joinToString("\n").ifEmpty { null },
             finishedAt = System.currentTimeMillis(), error = null, errorDetail = null, thumbPath = thumb,
         )
         dao.update(done)

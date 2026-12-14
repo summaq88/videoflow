@@ -69,7 +69,7 @@ class MainViewModel : ViewModel() {
         _state.value = _state.value.copy(input = ok.url, busy = true, error = null, info = null, sheet = false)
         job = viewModelScope.launch {
             try {
-                val s = settings.value
+                val s = Graph.settings.get()
                 val url = Graph.repo.resolveShortLink(ok.url)
                 val platform = Links.platformOf(java.net.URI(url).host ?: ok.host, java.net.URI(url).path ?: "")
                 if (Graph.policy.awaitAllowed(3_000) == null) {
@@ -122,7 +122,7 @@ class MainViewModel : ViewModel() {
     fun queueWithoutInfo(url: String) {
         viewModelScope.launch {
             val p = Links.parse(url) as? LinkResult.Ok ?: return@launch
-            val s = settings.value
+            val s = Graph.settings.get()
             val choice = if (s.quality == "audio" || s.format in Formats.AUDIO_FORMATS) Choice(if (s.format in Formats.AUDIO_FORMATS) s.format else "mp3", "audio") else Choice(s.format, s.quality)
             when (val r = Graph.repo.enqueue(p.url, p.platform, choice, null)) {
                 is EnqueueResult.Added -> { _state.value = HomeState(); _events.emit(UiEvent.Added(r.item.title)) }

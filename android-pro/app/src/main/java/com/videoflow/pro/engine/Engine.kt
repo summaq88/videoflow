@@ -82,7 +82,25 @@ class Engine(
 
     suspend fun awaitReady(): Boolean = ready.await()
 
-    fun version(): String = try { YoutubeDL.getInstance().versionName(context) ?: "" } catch (e: Throwable) { "" }
+    @Volatile private var cachedVersion: String? = null
+
+    /** yt-dlp version (blocking – call off the main thread). */
+    fun version(): String {
+        cachedVersion?.let { return it }
+        val v = try { YoutubeDL.getInstance().versionName(context) ?: "" } catch (e: Throwable) { "" }
+        val r = v.ifBlank {
+            try {
+                if (_status.value != Status.READY) "" else {
+                    val req = YoutubeDLRequest(emptyList<String>()); req.addOption("--version")
+                    (YoutubeDL.getInstance().execute(req, "version-" + System.nanoTime(), null).out ?: "").trim().lines().lastOrNull() ?: ""
+                }
+            } catch (e: Throwable) { "" }
+        }
+        if (r.isNotBlank()) cachedVersion = r
+        return r
+    }
+
+    fun clearVersionCache() { cachedVersion = null }
 
     private fun jsRuntime(): String? {
         val f = File(context.applicationInfo.nativeLibraryDir, "libqjs.so")
@@ -265,6 +283,7 @@ class Engine(
             cm.bindProcessToNetwork(net.network)
             val st = YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
             prefs.edit().putLong("lastUpdate", System.currentTimeMillis()).apply()
+            cachedVersion = null
             st?.toString() ?: "UNKNOWN"
         } finally {
             cm.bindProcessToNetwork(null)

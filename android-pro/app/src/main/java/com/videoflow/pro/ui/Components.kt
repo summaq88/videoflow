@@ -166,7 +166,7 @@ fun errorText(kind: ErrorKind, platform: Platform?): String = when (kind) {
 @Composable
 fun Centered(maxWidth: Dp = 720.dp, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.fillMaxWidth().widthInMax(maxWidth)) { content() }
+        Box(Modifier.widthInMax(maxWidth).fillMaxWidth()) { content() }
     }
 }
 

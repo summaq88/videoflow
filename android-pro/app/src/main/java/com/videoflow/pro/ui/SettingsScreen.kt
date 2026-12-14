@@ -150,7 +150,7 @@ fun SettingsScreen(vm: MainViewModel, onAccounts: () -> Unit) {
                     Choice(stringResource(R.string.language), langOpts.first { it.value == langNow || (langNow != "en" && langNow != "ar" && it.value == "system") }.label) { dialog = "lang" }
                 }
                 Section(stringResource(R.string.sec_more)) {
-                    Choice(stringResource(R.string.accounts), stringResource(R.string.accounts_sub)) { onAccounts() }
+                    Choice(stringResource(R.string.accounts), stringResource(R.string.accounts_sub), tag = "accounts") { onAccounts() }
                     Toggle(stringResource(R.string.notify_complete), s.notifyComplete, "nDone") { v -> vm.updateSettings { it.copy(notifyComplete = v) } }
                     Toggle(stringResource(R.string.notify_failed), s.notifyFailed, "nFail") { v -> vm.updateSettings { it.copy(notifyFailed = v) } }
                     Choice(stringResource(R.string.notification_settings), "") {
@@ -210,8 +210,8 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Choice(title: String, value: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+private fun Choice(title: String, value: String, tag: String? = null, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

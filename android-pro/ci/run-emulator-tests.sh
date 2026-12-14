@@ -11,6 +11,8 @@ adb wait-for-device
 adb shell getprop ro.build.version.release > "$OUT/device.txt"; adb shell wm size >> "$OUT/device.txt"; adb shell wm density >> "$OUT/device.txt"
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
 adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
 adb install -r -g apks/app-debug.apk 2>&1 | tee "$OUT/install.txt"
 adb install -r -g apks/app-debug-androidTest.apk 2>&1 | tee -a "$OUT/install.txt"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
