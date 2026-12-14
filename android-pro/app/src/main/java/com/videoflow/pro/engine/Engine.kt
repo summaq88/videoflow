@@ -1,0 +1,313 @@
+package com.videoflow.pro.engine
+
+import android.content.Context
+import android.util.Log
+import com.videoflow.pro.core.Choice
+import com.videoflow.pro.core.Formats
+import com.videoflow.pro.core.Platform
+import com.videoflow.pro.net.LocalProxy
+import com.videoflow.pro.net.NetworkPolicy
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+data class VideoInfo(
+    val url: String,
+    val platform: Platform,
+    val id: String?,
+    val title: String,
+    val uploader: String?,
+    val durationSec: Long?,
+    val thumbnail: String?,
+    val heights: List<Int>,
+    val hasAudio: Boolean,
+    val hasVideo: Boolean,
+    val isLive: Boolean,
+    val extractor: String?,
+    val infoPath: String?,
+    val mode: String,
+    val approxBytes: Long?,
+)
+
+class EngineException(val output: String, cause: Throwable? = null) : Exception(output, cause)
+
+/** yt-dlp was stopped from outside (pause, cancel, network change) – not an error. */
+class StoppedException : Exception("stopped")
+
+/**
+ * yt-dlp + Python + FFmpeg running on the phone (youtubedl-android), plus QuickJS for YouTube's JavaScript challenge.
+ * All yt-dlp network traffic goes through [LocalProxy], so it follows the Wi-Fi / mobile data setting.
+ */
+class Engine(
+    private val context: Context,
+    private val policy: NetworkPolicy,
+    private val proxy: LocalProxy,
+    private val accounts: Accounts,
+) {
+    enum class Status { STARTING, READY, FAILED }
+
+    private val _status = MutableStateFlow(Status.STARTING)
+    val status: StateFlow<Status> = _status
+    @Volatile var initError: String? = null; private set
+    private val ready = CompletableDeferred<Boolean>()
+    private val exec = Executors.newSingleThreadExecutor()
+    @Volatile private var updating = false
+
+    fun start() {
+        exec.execute {
+            try {
+                YoutubeDL.getInstance().init(context)
+                FFmpeg.getInstance().init(context)
+                _status.value = Status.READY
+                ready.complete(true)
+            } catch (e: Throwable) {
+                Log.e(TAG, "init failed", e)
+                initError = e.message ?: e.javaClass.simpleName
+                _status.value = Status.FAILED
+                ready.complete(false)
+            }
+        }
+    }
+
+    suspend fun awaitReady(): Boolean = ready.await()
+
+    fun version(): String = try { YoutubeDL.getInstance().versionName(context) ?: "" } catch (e: Throwable) { "" }
+
+    private fun jsRuntime(): String? {
+        val f = File(context.applicationInfo.nativeLibraryDir, "libqjs.so")
+        return if (f.exists()) f.absolutePath else null
+    }
+
+    fun hasJsRuntime() = jsRuntime() != null
+
+    /**
+     * Options shared by every run.
+     * mode "fast": YouTube clients that need no JavaScript (seconds on a phone).
+     * mode "full": web/TV clients with QuickJS solving YouTube's challenge (slower, works when fast doesn't).
+     * mode "alt":  other clients, a last resort after an HTTP 403.
+     */
+    private fun common(req: YoutubeDLRequest, mode: String, platform: Platform, cookieFile: File?) {
+        req.addOption("--proxy", proxy.url())
+        req.addOption("--cache-dir", File(context.cacheDir, "yt-dlp").absolutePath)
+        req.addOption("--socket-timeout", "20")
+        req.addOption("--no-playlist")
+        req.addOption("--no-color")
+        if (cookieFile != null) req.addOption("--cookies", cookieFile.absolutePath)
+        if (platform != Platform.YOUTUBE) return
+        if (mode == "fast") {
+            req.addOption("--extractor-args", "youtube:player_client=visionos,android_vr")
+            return
+        }
+        jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
+        req.addOption("--remote-components", "ejs:github")
+        req.addOption("--extractor-args", if (mode == "alt") "youtube:player_client=tv,web_embedded,mweb" else "youtube:player_client=android_vr,tv,web_safari")
+    }
+
+    private suspend fun waitUpdate() { var i = 0; while (updating && i++ < 400) kotlinx.coroutines.delay(100) }
+
+    /** Runs yt-dlp; cancellation of the coroutine kills the process. */
+    private suspend fun run(req: YoutubeDLRequest, pid: String, timeoutSec: Long?, onLine: ((Float, Long, String) -> Unit)?): String =
+        withContext(Dispatchers.IO) {
+            suspendCancellableCoroutine { cont ->
+                val timedOut = AtomicBoolean(false)
+                val killer = if (timeoutSec != null) java.util.concurrent.Executors.newSingleThreadScheduledExecutor().also { s ->
+                    s.schedule({ timedOut.set(true); try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }, timeoutSec, TimeUnit.SECONDS)
+                } else null
+                cont.invokeOnCancellation { try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }
+                val t = Thread({
+                    try {
+                        val res = YoutubeDL.getInstance().execute(req, pid, onLine)
+                        if (cont.isActive) cont.resumeWith(Result.success(res.out ?: ""))
+                    } catch (e: YoutubeDL.CanceledException) {
+                        if (cont.isActive) cont.resumeWith(Result.failure(
+                            if (timedOut.get()) EngineException("ERROR: timed out") else StoppedException()))
+                    } catch (e: Throwable) {
+                        if (cont.isActive) cont.resumeWith(Result.failure(EngineException(e.message ?: e.javaClass.simpleName, e)))
+                    } finally {
+                        killer?.shutdownNow()
+                    }
+                }, "yt-dlp-$pid")
+                t.start()
+            }
+        }
+
+    /** Reads title, duration, thumbnail and the qualities that actually exist. */
+    suspend fun info(url: String, platform: Platform, mode: String = "fast", timeoutSec: Long = 75): VideoInfo {
+        if (!awaitReady()) throw EngineException("ERROR: engine: ${initError ?: "could not start"}")
+        waitUpdate()
+        val pid = "info-" + System.nanoTime()
+        val cookie = accounts.tempCookieFile(platform, pid)
+        try {
+            val req = YoutubeDLRequest(url)
+            req.addOption("--dump-single-json")
+            req.addOption("--no-warnings")
+            common(req, mode, platform, cookie)
+            val out = run(req, pid, timeoutSec, null)
+            val dir = File(context.cacheDir, "info").apply { mkdirs() }
+            val f = File(dir, "${url.hashCode().toUInt().toString(16)}-$mode.json")
+            f.writeText(out)
+            return parseInfo(out, url, platform, f.absolutePath, mode)
+        } finally {
+            cookie?.delete()
+        }
+    }
+
+    /** Analyze with the fast method, then the full one for YouTube when the fast one fails. */
+    suspend fun analyze(url: String, platform: Platform): VideoInfo {
+        return try {
+            info(url, platform, "fast", if (platform == Platform.YOUTUBE) 45 else 75)
+        } catch (e: EngineException) {
+            if (platform != Platform.YOUTUBE) throw e
+            Log.i(TAG, "fast analyze failed, trying full: ${e.output.take(200)}")
+            info(url, platform, "full", 150)
+        }
+    }
+
+    data class DownloadResult(val files: List<File>, val main: File, val width: Int, val height: Int)
+
+    /**
+     * Downloads into a private work folder (resumable with --continue). [attempt] chooses the method:
+     * 0 = same as analysis, 1 = the other YouTube method, 2+ = alternative clients + single-file format.
+     */
+    suspend fun download(
+        id: String, url: String, platform: Platform, choice: Choice, attempt: Int, infoMode: String, infoPath: String?,
+        speedLimitKb: Int, subtitles: Boolean, onLine: (Float, Long, String) -> Unit,
+    ): DownloadResult {
+        if (!awaitReady()) throw EngineException("ERROR: engine: ${initError ?: "could not start"}")
+        waitUpdate()
+        val dir = workDir(id).apply { mkdirs() }
+        val cookie = accounts.tempCookieFile(platform, id)
+        try {
+            val info = infoPath?.let { File(it) }
+            val reuse = attempt == 0 && info != null && info.exists() && System.currentTimeMillis() - info.lastModified() < 3 * 3600_000L
+            val req = if (reuse) YoutubeDLRequest(emptyList<String>()) else YoutubeDLRequest(url)
+            if (reuse) req.addOption("--load-info-json", info!!.absolutePath)
+            req.addOption("-f", Formats.selector(choice, singleFile = attempt >= 2))
+            Formats.containerOptions(choice).forEach { (k, v) -> if (v == null) req.addOption(k) else req.addOption(k, v) }
+            val mode = when {
+                attempt == 0 -> infoMode
+                attempt == 1 -> if (infoMode == "full") "alt" else "full"
+                else -> "alt"
+            }
+            common(req, mode, platform, cookie)
+            req.addOption("-o", dir.absolutePath + "/%(title).90B [%(id)s].%(ext)s")
+            req.addOption("--windows-filenames")
+            req.addOption("--no-mtime")
+            req.addOption("--newline")
+            req.addOption("--write-info-json")
+            req.addOption("--no-write-playlist-metafiles")
+            req.addOption("--retries", "10")
+            req.addOption("--fragment-retries", "10")
+            req.addOption("--retry-sleep", "http:exp=1:20")
+            req.addOption("--retry-sleep", "fragment:exp=1:20")
+            req.addOption("--continue")
+            if (speedLimitKb > 0) req.addOption("--limit-rate", "${speedLimitKb}K")
+            if (subtitles && !choice.isAudio) {
+                req.addOption("--write-subs")
+                req.addOption("--sub-langs", "en.*,ar.*,-live_chat")
+                req.addOption("--convert-subs", "srt")
+            }
+            run(req, id, null, onLine)
+            val files = dir.listFiles()?.filter { f ->
+                f.isFile && !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.contains(".temp.") &&
+                    !f.name.endsWith(".json") && !Regex("""\.f\d+\.\w+$""").containsMatchIn(f.name)
+            }.orEmpty()
+            val media = files.filter { !it.name.endsWith(".srt") && !it.name.endsWith(".vtt") && !it.name.endsWith(".ass") }
+            val main = media.maxByOrNull { it.length() } ?: throw EngineException("ERROR: no file was produced")
+            if (main.length() < 1024) throw EngineException("ERROR: downloaded file is too small (${main.length()} bytes)")
+            var w = 0; var h = 0
+            dir.listFiles()?.firstOrNull { it.name.endsWith(".info.json") }?.let {
+                try {
+                    val o = JSONObject(it.readText())
+                    w = o.optInt("width", 0); h = o.optInt("height", 0)
+                } catch (_: Exception) { }
+            }
+            val subs = files.filter { it != main && (it.name.endsWith(".srt") || it.name.endsWith(".vtt")) }
+            return DownloadResult(listOf(main) + subs, main, w, h)
+        } finally {
+            cookie?.delete()
+        }
+    }
+
+    fun stop(id: String) { try { YoutubeDL.getInstance().destroyProcessById(id) } catch (_: Throwable) { } }
+
+    fun workDir(id: String): File {
+        val base = context.getExternalFilesDir(null) ?: context.filesDir
+        return File(File(base, "work"), id)
+    }
+
+    fun deleteWork(id: String) { workDir(id).deleteRecursively() }
+
+    /** Bytes already downloaded into the work folder (partial files included). */
+    fun partialBytes(id: String): Long = workDir(id).listFiles()?.sumOf { it.length() } ?: 0L
+
+    /** Updates yt-dlp from its GitHub releases, only over the allowed network. */
+    suspend fun update(force: Boolean): String = withContext(Dispatchers.IO) {
+        if (!awaitReady()) throw EngineException("engine not ready")
+        val prefs = context.getSharedPreferences("engine", Context.MODE_PRIVATE)
+        if (!force && System.currentTimeMillis() - prefs.getLong("lastUpdate", 0) < 12 * 3600_000L) return@withContext "SKIPPED"
+        val net = policy.allowed.value ?: throw EngineException("ERROR: no allowed network")
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        updating = true
+        try {
+            // In-process HTTP calls of the updater follow the allowed network while it runs.
+            cm.bindProcessToNetwork(net.network)
+            val st = YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+            prefs.edit().putLong("lastUpdate", System.currentTimeMillis()).apply()
+            st?.toString() ?: "UNKNOWN"
+        } finally {
+            cm.bindProcessToNetwork(null)
+            updating = false
+        }
+    }
+
+    companion object {
+        private const val TAG = "VFEngine"
+
+        fun parseInfo(json: String, url: String, platform: Platform, infoPath: String?, mode: String): VideoInfo {
+            var o = JSONObject(json)
+            if (o.optString("_type") == "playlist") {
+                val entries = o.optJSONArray("entries")
+                if (entries != null && entries.length() > 0) o = entries.getJSONObject(0)
+            }
+            val formats = o.optJSONArray("formats")
+            val heights = sortedSetOf<Int>(compareByDescending { it })
+            var hasAudio = false; var hasVideo = false
+            if (formats != null) for (i in 0 until formats.length()) {
+                val f = formats.getJSONObject(i)
+                val v = f.optString("vcodec", "")
+                val a = f.optString("acodec", "")
+                val h = f.optInt("height", 0)
+                if (v != "none" && (v.isNotEmpty() || h > 0)) { hasVideo = true; if (h > 0) heights.add(h) }
+                if (a.isNotEmpty() && a != "none") hasAudio = true
+                if (v.isEmpty() && a.isEmpty() && h == 0) { hasVideo = true; hasAudio = true } // direct files often have no codec info
+            }
+            if (heights.isEmpty() && o.optInt("height", 0) > 0) { heights.add(o.optInt("height")); hasVideo = true }
+            if (formats == null || formats.length() == 0) { hasVideo = true; hasAudio = true }
+            val thumb = o.optString("thumbnail", "").ifEmpty {
+                o.optJSONArray("thumbnails")?.let { a -> if (a.length() > 0) a.getJSONObject(a.length() - 1).optString("url", "") else "" } ?: ""
+            }
+            val dur = o.optDouble("duration", Double.NaN).let { if (it.isNaN()) null else it.toLong() }
+            val approx = o.optLong("filesize", 0).takeIf { it > 0 } ?: o.optLong("filesize_approx", 0).takeIf { it > 0 }
+            return VideoInfo(
+                url = url, platform = platform, id = o.optString("id").ifEmpty { null },
+                title = o.optString("title").ifEmpty { o.optString("fulltitle") }.ifEmpty { "Video" },
+                uploader = o.optString("uploader").ifEmpty { o.optString("channel").ifEmpty { o.optString("uploader_id") } }.ifEmpty { null },
+                durationSec = dur, thumbnail = thumb.ifEmpty { null }, heights = heights.toList(),
+                hasAudio = hasAudio, hasVideo = hasVideo, isLive = o.optBoolean("is_live", false),
+                extractor = o.optString("extractor_key").ifEmpty { null }, infoPath = infoPath, mode = mode, approxBytes = approx,
+            )
+        }
+    }
+}
