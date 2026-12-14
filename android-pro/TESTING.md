@@ -10,7 +10,7 @@ as passed was real: the file was fetched from the site, saved to MediaStore and 
 |---|---|
 | Build | Kotlin / Compose / Material 3 project builds with Gradle 8.11.1, AGP 8.7.3, SDK 35 |
 | Unit tests | 15/15 (link validation and SSRF rules, platform detection, format selection, progress parsing, error messages, info parsing) |
-| Install and launch | Debug build on phone and tablet; signed release: see the release-verify run |
+| Install and launch | Debug build on phone and tablet. Signed release APK: verified by Google `apksigner` (v2, certificate SHA-256 88:75:2A:…:46:2E), installed and launched on Android 14 |
 | YouTube | Rick Astley video: 8 qualities found (144p–4K), 360p MP4 saved (9.2 MB) |
 | YouTube Shorts link | /shorts/ URL normalised and downloaded (240p) |
 | YouTube → MP3 | 6.7 MB MP3 |
@@ -50,6 +50,7 @@ as passed was real: the file was fetched from the site, saved to MediaStore and 
 | Vimeo | "The web client only works when logged-in." From a data-centre IP, Vimeo requires a login. The app shows this message and offers to sign in to Vimeo. |
 
 ## Not tested
+- **Downloads with the signed ARM release APK:** the release APK contains ARM code only. The x86 test emulator's ARM translation cannot run its bundled Python engine (`CANNOT LINK EXECUTABLE … EM_AARCH64`), so this build was only checked for install, launch and the start of analysis. All download tests above ran on the same code built for x86_64.
 - **Real phones:** only emulators were used. Real Wi-Fi ↔ mobile handover, battery behaviour and maker-specific background limits (Samsung, Xiaomi…) were not tested.
 - **Android 10–13:** tests ran on Android 14 only.
 - **Swipe from recents:** the scripted swipe did not remove the task on the emulator. The download still finished in the background with the screen off.
