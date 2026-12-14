@@ -94,7 +94,7 @@ class Engine(
                     val req = YoutubeDLRequest(emptyList<String>()); req.addOption("--version")
                     (YoutubeDL.getInstance().execute(req, "version-" + System.nanoTime(), null).out ?: "").trim().lines().lastOrNull() ?: ""
                 }
-            } catch (e: Throwable) { "" }
+            } catch (e: Throwable) { Log.w(TAG, "version: ${e.message}"); "" }
         }
         if (r.isNotBlank()) cachedVersion = r
         return r
@@ -175,6 +175,8 @@ class Engine(
             val dir = File(context.cacheDir, "info").apply { mkdirs() }
             val f = File(dir, "${url.hashCode().toUInt().toString(16)}-$mode.json")
             f.writeText(out)
+            // yt-dlp reports its own version in every info JSON.
+            try { JSONObject(out).optJSONObject("_version")?.optString("version")?.takeIf { it.isNotBlank() }?.let { cachedVersion = it } } catch (_: Exception) { }
             return parseInfo(out, url, platform, f.absolutePath, mode)
         } finally {
             cookie?.delete()

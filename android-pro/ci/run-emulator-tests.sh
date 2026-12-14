@@ -41,6 +41,20 @@ if [ "$KIND" = "phone" ]; then
   run_inst com.videoflow.pro.E2ETest 2400
   run_inst com.videoflow.pro.PlatformTest 3000
   run_inst com.videoflow.pro.UiTest 2400
+  run_inst "com.videoflow.pro.ExtraTest#x01_accountsEncryptedWithKeystore" 300
+  run_inst "com.videoflow.pro.ExtraTest#x02_renameAndDelete" 400
+  run_inst "com.videoflow.pro.ExtraTest#x03_moviesLocation" 400
+  run_inst "com.videoflow.pro.ExtraTest#x04_maxSimultaneousDownloads" 700
+  run_inst "com.videoflow.pro.ExtraTest#x05_speedLimit" 500
+  run_inst "com.videoflow.pro.ExtraTest#x06_formatsAndSubtitles" 1000
+  run_inst "com.videoflow.pro.ExtraTest#x07_clearHistoryKeepsFiles" 400
+
+  # ---------- roaming (emulator console switches the mobile network to roaming) ----------
+  run_inst "com.videoflow.pro.ExtraTest#r1_prepareMobileOnlyNoRoaming" 300
+  adb emu gsm data roaming; adb emu gsm voice roaming; sleep 15
+  adb shell dumpsys telephony.registry | grep -m3 -iE "roaming" >> "$OUT/roaming.txt"
+  run_inst "com.videoflow.pro.ExtraTest#r2_blockedWhileRoaming" 300
+  adb emu gsm data home; adb emu gsm voice home; adb shell svc wifi enable; sleep 10
 
   # ---------- background, notification, swipe away from recents, screen off ----------
   run_inst com.videoflow.pro.ShellPrep 300
@@ -51,16 +65,19 @@ if [ "$KIND" = "phone" ]; then
     adb shell cmd statusbar expand-notifications; sleep 3
     adb exec-out screencap -p > "$OUT/shots/phone_notification_progress.png"
     adb shell cmd statusbar collapse
+    tasks_before=$(adb shell dumpsys activity recents | grep -cE "Recent #[0-9]+: Task\{.*A=[0-9]+:$PKG")
     adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
     adb exec-out screencap -p > "$OUT/shots/phone_recents_before_swipe.png"
     SIZE=$(adb shell wm size | tail -1 | awk '{print $3}'); W=${SIZE%x*}; H=${SIZE#*x}
-    adb shell input swipe $((W/2)) $((H/2)) $((W/2)) 40 250; sleep 2
+    adb shell input swipe $((W/2)) $((H*45/100)) $((W/2)) 20 200; sleep 3
+    adb exec-out screencap -p > "$OUT/shots/phone_recents_after_swipe.png"
     adb shell input keyevent KEYCODE_HOME
-    inrecents=$(adb shell dumpsys activity recents | grep -c "A=.*$PKG\|$PKG/.MainActivity")
+    inrecents=$(adb shell dumpsys activity recents | grep -cE "Recent #[0-9]+: Task\{.*A=[0-9]+:$PKG")
+    adb shell dumpsys activity recents | grep -E "Recent #" > "$OUT/recents.txt"
     adb shell input keyevent KEYCODE_SLEEP
     pid_after=$(adb shell pidof $PKG)
     if wait_for 360 '[ "$(mediacount)" -gt "$n0" ]'; then
-      echo "PASS background_swipe_screen_off: download finished after Home + swipe from recents (recents entries=$inrecents, process after swipe=${pid_after:-none}) + screen off" >> "$RES"
+      echo "PASS background_swipe_screen_off: download finished after Home + swipe from recents (VideoFlow tasks in recents before=$tasks_before after=$inrecents, process after swipe=${pid_after:-none}) + screen off" >> "$RES"
     else
       echo "FAIL background_swipe_screen_off: file not saved (workKB=$(workkb), recents=$inrecents, pid=${pid_after:-none})" >> "$RES"
     fi

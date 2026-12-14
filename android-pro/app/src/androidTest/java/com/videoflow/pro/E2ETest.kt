@@ -36,6 +36,9 @@ class E2ETest {
 
     @Test fun t01_engineStarts() = run("engine_starts") {
         assertTrue("engine init: ${Graph.engine.initError}", Graph.engine.awaitReady())
+        T.baseline()
+        val info = Graph.engine.analyze(T.SMALL, com.videoflow.pro.core.Platform.DIRECT)
+        assertTrue(info.title.isNotBlank())
         val v = Graph.engine.version()
         assertTrue("yt-dlp version empty", v.isNotBlank())
         "yt-dlp $v, QuickJS=${Graph.engine.hasJsRuntime()}"
