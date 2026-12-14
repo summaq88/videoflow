@@ -224,7 +224,7 @@ fun statusLine(item: DownloadItem): String = when (item.state) {
         add("${(item.progress * 100).toInt()}%")
         if (item.speedBps > 0) add(Progress.humanBytes(item.speedBps) + "/s")
         if (item.etaSec >= 0) add(stringResource(R.string.left_fmt, Progress.humanDuration(item.etaSec)))
-    }.joinToString(" · ")
+    }.let { com.videoflow.pro.core.bidiJoin(it) }
     DlState.COMPLETED -> stringResource(R.string.st_completed)
     DlState.FAILED -> stringResource(R.string.st_failed)
 }

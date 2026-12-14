@@ -5,6 +5,9 @@ data class ProgressLine(val percent: Float?, val totalBytes: Long?, val speedBps
     enum class Phase { DOWNLOAD, PROCESSING, OTHER }
 }
 
+/** Keeps numbers + units ("4.8 MB", "250 KB/s") in one piece inside right-to-left (Arabic) text. */
+fun bidiJoin(parts: List<String>, sep: String = " · "): String = parts.filter { it.isNotBlank() }.joinToString(sep) { "\u2068$it\u2069" }
+
 object Progress {
     private val PCT = Regex("""\[download\]\s+([\d.]+)%""")
     private val TOTAL = Regex("""of\s+~?\s*([\d.]+)\s*([KMGT]?i?B)""")

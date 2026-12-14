@@ -65,19 +65,45 @@ if [ "$KIND" = "phone" ]; then
     adb shell cmd statusbar expand-notifications; sleep 3
     adb exec-out screencap -p > "$OUT/shots/phone_notification_progress.png"
     adb shell cmd statusbar collapse
-    tasks_before=$(adb shell dumpsys activity recents | grep -cE "Recent #[0-9]+: Task\{.*A=[0-9]+:$PKG")
+    apptasks() { adb shell dumpsys activity recents | grep -cE "Recent #[0-9]+: Task\{.*A=[0-9]+:$PKG\}"; }
+    tasks_before=$(apptasks)
     adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
     adb exec-out screencap -p > "$OUT/shots/phone_recents_before_swipe.png"
     SIZE=$(adb shell wm size | tail -1 | awk '{print $3}'); W=${SIZE%x*}; H=${SIZE#*x}
-    adb shell input swipe $((W/2)) $((H*45/100)) $((W/2)) 20 200; sleep 3
+    for attempt in 1 2 3 4; do
+      adb shell uiautomator dump /sdcard/rec.xml > /dev/null 2>&1; adb pull /sdcard/rec.xml "$OUT/recents-ui.xml" > /dev/null 2>&1
+      C=$(python3 - "$OUT/recents-ui.xml" <<'PY'
+import re,sys
+x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
+best=None
+for m in re.finditer(r'<node [^>]*>', x):
+    n=m.group(0)
+    if 'nexuslauncher' not in n and 'launcher' not in n: continue
+    if not re.search(r'resource-id="[^"]*(snapshot|task_view|task|thumbnail)[^"]*"', n): continue
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if not b: continue
+    x1,y1,x2,y2=map(int,b.groups()); area=(x2-x1)*(y2-y1)
+    if x1 < 0 or area < 50000: continue
+    if best is None or area > best[0]: best=(area,(x1+x2)//2,(y1+y2)//2)
+print('' if not best else '%d %d'%(best[1],best[2]))
+PY
+)
+      [ -z "$C" ] && C="$((W/2)) $((H*45/100))"
+      set -- $C
+      adb shell input swipe $1 $2 $1 5 180; sleep 3
+      [ "$(apptasks)" -lt "$tasks_before" ] && break
+    done
     adb exec-out screencap -p > "$OUT/shots/phone_recents_after_swipe.png"
     adb shell input keyevent KEYCODE_HOME
-    inrecents=$(adb shell dumpsys activity recents | grep -cE "Recent #[0-9]+: Task\{.*A=[0-9]+:$PKG")
+    inrecents=$(apptasks)
+    adb shell dumpsys activity recents | grep -E "Recent #" > "$OUT/recents.txt"
     adb shell dumpsys activity recents | grep -E "Recent #" > "$OUT/recents.txt"
     adb shell input keyevent KEYCODE_SLEEP
     pid_after=$(adb shell pidof $PKG)
+    swiped="no"; [ "$inrecents" -lt "$tasks_before" ] && swiped="yes"
     if wait_for 360 '[ "$(mediacount)" -gt "$n0" ]'; then
-      echo "PASS background_swipe_screen_off: download finished after Home + swipe from recents (VideoFlow tasks in recents before=$tasks_before after=$inrecents, process after swipe=${pid_after:-none}) + screen off" >> "$RES"
+      [ "$swiped" = "no" ] && echo "UNTESTED swipe_from_recents: the swipe gesture did not remove the task on this emulator (download still finished in background with screen off)" >> "$RES"
+      echo "PASS background_swipe_screen_off(swiped=$swiped): download finished after Home + swipe from recents (VideoFlow tasks in recents before=$tasks_before after=$inrecents, process after swipe=${pid_after:-none}) + screen off" >> "$RES"
     else
       echo "FAIL background_swipe_screen_off: file not saved (workKB=$(workkb), recents=$inrecents, pid=${pid_after:-none})" >> "$RES"
     fi

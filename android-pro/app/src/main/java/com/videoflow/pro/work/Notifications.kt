@@ -59,7 +59,7 @@ object Notifications {
                 add("$pct%")
                 if (item.speedBps > 0) add(Progress.humanBytes(item.speedBps) + "/s")
                 if (item.etaSec >= 0) add(context.getString(R.string.left_fmt, Progress.humanDuration(item.etaSec)))
-            }.joinToString(" · ")
+            }.let { com.videoflow.pro.core.bidiJoin(it) }
         }
         val indeterminate = item.state != DlState.DOWNLOADING || item.progress <= 0f
         return NotificationCompat.Builder(context, CH_PROGRESS)

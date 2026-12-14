@@ -135,7 +135,7 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PlatformBadge(platform, 16.dp); Spacer(Modifier.width(6.dp))
-                        Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(com.videoflow.pro.core.bidiJoin(meta), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
             }

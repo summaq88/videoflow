@@ -29,7 +29,9 @@ import java.io.File
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class ExtraTest {
     private fun run(name: String, block: suspend () -> String) = runBlocking {
-        try { T.report(name, "PASS", block()) } catch (e: Throwable) { T.report(name, "FAIL", e.toString().take(500)); throw e }
+        try { T.report(name, "PASS", block()) }
+        catch (e: org.junit.internal.AssumptionViolatedException) { throw e }
+        catch (e: Throwable) { T.report(name, "FAIL", e.toString().take(500)); throw e }
     }
 
     @Test fun x01_accountsEncryptedWithKeystore() = run("accounts_keystore") {
@@ -161,6 +163,15 @@ class ExtraTest {
         T.wifi(false)
         kotlinx.coroutines.delay(5000)
         Graph.policy.recompute()
+        val cm = T.ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        val cellRoaming = cm.allNetworks.mapNotNull { cm.getNetworkCapabilities(it) }
+            .any { it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) && !it.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) }
+        if (!cellRoaming) {
+            T.settings { it.copy(netMode = NetMode.ANY) }; T.wifi(true)
+            T.report("roaming_blocked", "UNTESTED", "the emulator could not put the mobile network into a roaming state Android recognises (NOT_ROAMING still set)")
+            org.junit.Assume.assumeTrue("emulator cannot simulate roaming", false)
+        }
         val a = Graph.policy.allowed.value
         assertNull("mobile data allowed while roaming with roaming off: $a", a)
         T.settings { it.copy(allowRoaming = true) }

@@ -159,7 +159,7 @@ fun SettingsScreen(vm: MainViewModel, onAccounts: () -> Unit) {
                     Choice(stringResource(R.string.storage), stringResource(R.string.storage_fmt, Progress.humanBytes(storageBytes).ifEmpty { "0 B" }, Progress.humanBytes(cacheBytes).ifEmpty { "0 B" })) { }
                     Choice(stringResource(R.string.clear_cache), "") { dialog = "cache" }
                     Choice(stringResource(R.string.clear_history), "") { dialog = "history" }
-                    Choice(stringResource(R.string.update_engine), "yt-dlp " + engineVersion.ifEmpty { "…" }) {
+                    Choice(stringResource(R.string.update_engine), "yt-dlp " + engineVersion.removePrefix("yt-dlp").trim().ifEmpty { "…" }) {
                         scope.launch {
                             val msg = try { Graph.engine.update(force = true); ctx.getString(R.string.engine_updated) } catch (e: Exception) { ctx.getString(R.string.engine_update_failed) }
                             engineVersion = withContext(Dispatchers.IO) { Graph.engine.version() }
