@@ -1,38 +1,38 @@
 package com.videoflow.pro
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.videoflow.pro.core.Choice
+import com.videoflow.pro.core.Platform
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Diagnostic: where does YouTube extraction stop on Android? Records yt-dlp's own step-by-step output. */
+/** Diagnostic: every YouTube method on the device – analysis + a real 360p download – and the full app cascade. */
 @RunWith(AndroidJUnit4::class)
 class YoutubeProbeTest {
     @Test fun probe() = runBlocking {
         T.baseline()
         Graph.engine.awaitReady()
         try { Graph.engine.update(force = true) } catch (_: Exception) { }
+        T.report("probe_engine", "INFO", "version=${Graph.engine.version()} order=${Graph.engine.youtubeMethods()}")
         val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-        data class V(val name: String, val clients: String, val proxy: Boolean, val remote: Boolean, val js: Boolean)
-        val variants = listOf(
-            V("tvs_proxy_remote_js", "tv_simply", true, true, true),
-            V("tvs_noproxy_remote_js", "tv_simply", false, true, true),
-            V("tvs_proxy_bundled_js", "tv_simply", true, false, true),
-            V("tvs_noproxy_bundled_js", "tv_simply", false, false, true),
-            V("tvs_proxy_nojs", "tv_simply", true, false, false),
-            V("default_noproxy_bundled_js", "default", false, false, true),
-        )
-        for (v in variants) {
-            val lines = ArrayList<String>()
+        for (m in listOf("asl@4", "and@4", "def@4", "vr@4")) {
             val t0 = System.currentTimeMillis()
-            val res = try {
-                val out = Graph.engine.probeRaw(url, v.clients, v.proxy, v.remote, v.js, { l -> synchronized(lines) { lines.add(l) } }, 150)
-                "OK " + out.lines().filter { it.contains("format") || it.contains("jsc") || it.contains("challenge") }.take(5).joinToString(" | ")
-            } catch (e: Throwable) { "ERR ${e.message?.take(300)}" }
-            val secs = (System.currentTimeMillis() - t0) / 1000
-            val tail = synchronized(lines) { lines.takeLast(10).joinToString(" | ") }
-            T.report("probe_${v.name}", if (res.startsWith("OK")) "PASS" else "FAIL", "${secs}s $res || last lines: ${tail.take(900)}")
+            try {
+                val info = withTimeout(90_000) { Graph.engine.info(url, Platform.YOUTUBE, m, 80) }
+                val id = "probe-" + m.replace('@', '_'); Graph.engine.deleteWork(id)
+                val r = withTimeout(240_000) { Graph.engine.download(id, info.url, Platform.YOUTUBE, Choice("mp4", "360"), 0, m, info.infoPath, 0, false) { _, _, _ -> } }
+                T.report("probe_$m", "PASS", "qualities=${info.heights} ${(System.currentTimeMillis() - t0) / 1000}s file=${r.main.length()} ${r.main.name.takeLast(30)}")
+            } catch (e: Throwable) {
+                T.report("probe_$m", "FAIL", "after ${(System.currentTimeMillis() - t0) / 1000}s: ${e.message?.take(250)}")
+            }
         }
+        val t0 = System.currentTimeMillis()
+        try {
+            val info = Graph.engine.analyze(url, Platform.YOUTUBE)
+            T.report("probe_cascade", "PASS", "analyze picked ${info.mode} in ${(System.currentTimeMillis() - t0) / 1000}s, qualities=${info.heights}")
+        } catch (e: Throwable) { T.report("probe_cascade", "FAIL", e.message?.take(250) ?: "") }
         Unit
     }
 }

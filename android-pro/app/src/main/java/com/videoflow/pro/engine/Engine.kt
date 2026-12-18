@@ -111,9 +111,9 @@ class Engine(
 
     /**
      * Options shared by every run. A YouTube method is "<clients>@<4|6>":
-     *  vr   – android_vr client, no JavaScript needed (fast on a phone)
-     *  auto – yt-dlp's own current default clients, with QuickJS solving YouTube's challenge
-     *  tv   – TV / embedded / mobile-web clients with QuickJS
+     *  asl / and / vr – android_sdkless / android / android_vr clients (no JavaScript needed)
+     *  def  – yt-dlp's own default clients, without a JavaScript runtime
+     *  tv   – TV / web clients with QuickJS (slow on phones; last resort)
      *  @4 / @6 – connect over IPv4 first or IPv6 first
      */
     private fun common(req: YoutubeDLRequest, mode: String, platform: Platform, cookieFile: File?) {
@@ -126,18 +126,18 @@ class Engine(
         req.addOption("--no-color")
         if (cookieFile != null) req.addOption("--cookies", cookieFile.absolutePath)
         if (platform != Platform.YOUTUBE) return
-        val clients = m.substringBefore('@')
-        if (clients == "vr") {
-            req.addOption("--extractor-args", "youtube:player_client=android_vr")
-            return
+        when (m.substringBefore('@')) {
+            // Clients that need no JavaScript (QuickJS proved too slow / unreliable for YouTube's challenge on phones).
+            "asl" -> req.addOption("--extractor-args", "youtube:player_client=android_sdkless")
+            "and" -> req.addOption("--extractor-args", "youtube:player_client=android")
+            "vr" -> req.addOption("--extractor-args", "youtube:player_client=android_vr")
+            "def" -> { } // yt-dlp's own defaults, without a JS runtime
+            "tv" -> { // last resort: web/TV clients with QuickJS solving the challenge
+                jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
+                req.addOption("--remote-components", "ejs:github")
+                req.addOption("--extractor-args", "youtube:player_client=tv,web_safari,web_embedded,mweb")
+            }
         }
-        jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
-        req.addOption("--remote-components", "ejs:github")
-        when (clients) {
-            "tvs" -> req.addOption("--extractor-args", "youtube:player_client=tv_simply")
-            "tv" -> req.addOption("--extractor-args", "youtube:player_client=tv,web_safari,web_embedded,mweb")
-        }
-        // "auto": no client pinned – yt-dlp's maintained defaults.
     }
 
     /** True when the allowed network has a global IPv6 address (otherwise the @6 methods would just repeat @4). */
@@ -197,7 +197,7 @@ class Engine(
         }
 
     /** Reads title, duration, thumbnail and the qualities that actually exist. */
-    suspend fun info(url: String, platform: Platform, mode: String = "tvs@4", timeoutSec: Long = 75): VideoInfo {
+    suspend fun info(url: String, platform: Platform, mode: String = "asl@4", timeoutSec: Long = 75): VideoInfo {
         if (!awaitReady()) throw EngineException("ERROR: engine: ${initError ?: "could not start"}")
         waitUpdate()
         val pid = "info-" + System.nanoTime()
@@ -224,7 +224,7 @@ class Engine(
      * (bot check, 403, missing formats); after a bot check the engine is updated once and the first methods retried.
      */
     suspend fun analyze(url: String, platform: Platform): VideoInfo {
-        if (platform != Platform.YOUTUBE) return info(url, platform, "auto@4", 75)
+        if (platform != Platform.YOUTUBE) return info(url, platform, "def@4", 75)
         var last: EngineException? = null
         var updated = false
         var methods = youtubeMethods()
@@ -232,7 +232,7 @@ class Engine(
         while (i < methods.size) {
             val m = methods[i]
             try {
-                return info(url, platform, m, if (m.startsWith("vr") || m.startsWith("tvs")) 75 else 150)
+                return info(url, platform, m, if (m.startsWith("tv")) 120 else 60)
             } catch (e: EngineException) {
                 last = e
                 val kind = com.videoflow.pro.core.Errors.classify(e.output)
@@ -282,7 +282,7 @@ class Engine(
             if (reuse) req.addOption("--load-info-json", info!!.absolutePath)
             req.addOption("-f", Formats.selector(choice, singleFile = attempt >= 2))
             Formats.containerOptions(choice).forEach { (k, v) -> if (v == null) req.addOption(k) else req.addOption(k, v) }
-            val mode = if (platform != Platform.YOUTUBE) "auto@4" else nextMethod(youtubeMethods(), normalizeMode(infoMode), attempt)
+            val mode = if (platform != Platform.YOUTUBE) "def@4" else nextMethod(youtubeMethods(), normalizeMode(infoMode), attempt)
             common(req, mode, platform, cookie)
             req.addOption("-o", dir.absolutePath + "/%(title).90B [%(id)s].%(ext)s")
             req.addOption("--windows-filenames")
@@ -361,14 +361,18 @@ class Engine(
 
         /** Old saved method names → new ones. */
         fun normalizeMode(mode: String): String = when (mode) {
-            "fast" -> "tvs@4"; "full" -> "auto@4"; "alt" -> "tv@4"
-            else -> if (mode.contains('@')) mode else "$mode@4"
+            "fast" -> "asl@4"; "full" -> "def@4"; "alt" -> "tv@4"
+            else -> {
+                val m = if (mode.contains('@')) mode else "$mode@4"
+                m.replace("tvs@", "asl@").replace("auto@", "def@")
+            }
         }
 
         fun methodOrder(ipv6: Boolean): List<String> {
-            // Order from a live check (Dec 2026): tv_simply and yt-dlp's defaults download; android_vr formats now get HTTP 403.
-            val v4 = listOf("tvs@4", "auto@4", "tv@4", "vr@4")
-            return if (ipv6) v4 + listOf("tvs@6", "auto@6", "tv@6") else v4
+            // Order from live checks (Dec 2026): android_sdkless / android / defaults download without JavaScript;
+            // android_vr formats get HTTP 403; web/TV clients need a JS runtime that is too slow on phones.
+            val v4 = listOf("asl@4", "and@4", "def@4", "vr@4", "tv@4")
+            return if (ipv6) listOf("asl@4", "and@4", "def@4", "asl@6", "and@6", "def@6", "vr@4", "tv@4") else v4
         }
 
         /** The method for download attempt n: the one analysis used, then the following ones in order. */

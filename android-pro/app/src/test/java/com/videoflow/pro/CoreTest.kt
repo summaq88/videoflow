@@ -170,15 +170,16 @@ class ParseInfoTest {
 
 class YoutubeMethodsTest {
     @Test fun orderAndFallback() {
-        assertEquals(listOf("tvs@4", "auto@4", "tv@4", "vr@4"), Engine.methodOrder(false))
-        assertEquals(7, Engine.methodOrder(true).size)
-        assertEquals("tvs@4", Engine.normalizeMode("fast"))
-        assertEquals("auto@4", Engine.normalizeMode("full"))
+        assertEquals(listOf("asl@4", "and@4", "def@4", "vr@4", "tv@4"), Engine.methodOrder(false))
+        assertEquals(8, Engine.methodOrder(true).size)
+        assertEquals("asl@4", Engine.normalizeMode("fast"))
+        assertEquals("def@4", Engine.normalizeMode("full"))
+        assertEquals("asl@4", Engine.normalizeMode("tvs@4"))
+        assertEquals("def@6", Engine.normalizeMode("auto@6"))
         val o = Engine.methodOrder(true)
-        assertEquals("auto@4", Engine.nextMethod(o, "auto@4", 0))
-        assertEquals("tv@4", Engine.nextMethod(o, "auto@4", 1))
-        assertEquals("vr@4", Engine.nextMethod(o, "auto@4", 2))
-        assertEquals("tvs@6", Engine.nextMethod(o, "auto@4", 3))
+        assertEquals("and@4", Engine.nextMethod(o, "and@4", 0))
+        assertEquals("def@4", Engine.nextMethod(o, "and@4", 1))
+        assertEquals("asl@6", Engine.nextMethod(o, "and@4", 2))
         assertTrue(Engine.isMethodProblem(ErrorKind.BOT_CHECK))
         assertFalse(Engine.isMethodProblem(ErrorKind.PRIVATE))
     }
