@@ -248,6 +248,19 @@ class Engine(
         throw last ?: EngineException("ERROR: no method worked")
     }
 
+    /** Diagnostics only: runs yt-dlp with --skip-download so its step-by-step output reaches [onLine]. */
+    suspend fun probeRaw(url: String, clients: String, useProxy: Boolean, remoteEjs: Boolean, useJs: Boolean, onLine: (String) -> Unit, timeoutSec: Long): String {
+        awaitReady()
+        val req = YoutubeDLRequest(url)
+        if (useProxy) req.addOption("--proxy", proxy.url(LocalProxy.Family.V4))
+        req.addOption("--cache-dir", File(context.cacheDir, "yt-dlp-probe").absolutePath)
+        req.addOption("--no-playlist"); req.addOption("--newline"); req.addOption("--skip-download"); req.addOption("-v")
+        if (useJs) jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
+        if (remoteEjs) req.addOption("--remote-components", "ejs:github")
+        if (clients != "default") req.addOption("--extractor-args", "youtube:player_client=$clients")
+        return run(req, "probe-" + System.nanoTime(), timeoutSec, { _, _, l -> onLine(l) })
+    }
+
     data class DownloadResult(val files: List<File>, val main: File, val width: Int, val height: Int)
 
     /**

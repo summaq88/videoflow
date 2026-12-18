@@ -1,48 +1,37 @@
 package com.videoflow.pro
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.videoflow.pro.core.Choice
-import com.videoflow.pro.core.Platform
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.util.concurrent.TimeUnit
 
-/** Diagnostic: checks QuickJS on the device and every YouTube method, analysis + a real 360p download. */
+/** Diagnostic: where does YouTube extraction stop on Android? Records yt-dlp's own step-by-step output. */
 @RunWith(AndroidJUnit4::class)
 class YoutubeProbeTest {
     @Test fun probe() = runBlocking {
         T.baseline()
         Graph.engine.awaitReady()
-        val upd = try { Graph.engine.update(force = true) } catch (e: Exception) { "update failed: ${e.message}" }
-        T.report("probe_engine", "INFO", "update=$upd version=${Graph.engine.version()}")
-        val qjs = File(T.ctx.applicationInfo.nativeLibraryDir, "libqjs.so")
-        val qOut = try {
-            val p = ProcessBuilder(qjs.absolutePath, "-e", "console.log('qjs', 6*7)").redirectErrorStream(true).start()
-            val ok = p.waitFor(20, TimeUnit.SECONDS)
-            (if (ok) "exit=${p.exitValue()} " else "TIMEOUT ") + p.inputStream.bufferedReader().readText().take(200)
-        } catch (e: Exception) { "error ${e.message}" }
-        T.report("probe_quickjs", if (qOut.contains("qjs 42")) "PASS" else "FAIL", "${qjs.exists()} $qOut")
-        for (m in listOf("tvs@4", "auto@4", "tv@4", "vr@4")) {
+        try { Graph.engine.update(force = true) } catch (_: Exception) { }
+        val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        data class V(val name: String, val clients: String, val proxy: Boolean, val remote: Boolean, val js: Boolean)
+        val variants = listOf(
+            V("tvs_proxy_remote_js", "tv_simply", true, true, true),
+            V("tvs_noproxy_remote_js", "tv_simply", false, true, true),
+            V("tvs_proxy_bundled_js", "tv_simply", true, false, true),
+            V("tvs_noproxy_bundled_js", "tv_simply", false, false, true),
+            V("tvs_proxy_nojs", "tv_simply", true, false, false),
+            V("default_noproxy_bundled_js", "default", false, false, true),
+        )
+        for (v in variants) {
+            val lines = ArrayList<String>()
             val t0 = System.currentTimeMillis()
-            val lines = ArrayDeque<String>()
-            try {
-                val info = withTimeout(200_000) { Graph.engine.info("https://www.youtube.com/watch?v=dQw4w9WgXcQ", Platform.YOUTUBE, m, 180) }
-                val ta = (System.currentTimeMillis() - t0) / 1000
-                val id = "probe-" + m.replace('@', '_')
-                Graph.engine.deleteWork(id)
-                val r = withTimeout(300_000) {
-                    Graph.engine.download(id, info.url, Platform.YOUTUBE, Choice("mp4", "360"), 0, m, info.infoPath, 0, false) { _, _, l ->
-                        synchronized(lines) { lines.addLast(l); if (lines.size > 12) lines.removeFirst() }
-                    }
-                }
-                T.report("probe_$m", "PASS", "analyze=${ta}s heights=${info.heights.size} total=${(System.currentTimeMillis() - t0) / 1000}s file=${r.main.length()}")
-            } catch (e: Throwable) {
-                val tail = synchronized(lines) { lines.joinToString(" | ") }
-                T.report("probe_$m", "FAIL", "after ${(System.currentTimeMillis() - t0) / 1000}s: ${e.javaClass.simpleName} ${e.message?.take(300)} || last lines: ${tail.take(600)}")
-            }
+            val res = try {
+                val out = Graph.engine.probeRaw(url, v.clients, v.proxy, v.remote, v.js, { l -> synchronized(lines) { lines.add(l) } }, 150)
+                "OK " + out.lines().filter { it.contains("format") || it.contains("jsc") || it.contains("challenge") }.take(5).joinToString(" | ")
+            } catch (e: Throwable) { "ERR ${e.message?.take(300)}" }
+            val secs = (System.currentTimeMillis() - t0) / 1000
+            val tail = synchronized(lines) { lines.takeLast(10).joinToString(" | ") }
+            T.report("probe_${v.name}", if (res.startsWith("OK")) "PASS" else "FAIL", "${secs}s $res || last lines: ${tail.take(900)}")
         }
         Unit
     }
