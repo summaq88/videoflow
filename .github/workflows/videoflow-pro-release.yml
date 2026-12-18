@@ -1,0 +1,62 @@
+name: VideoFlow Pro – verify signed release and publish
+
+on:
+  push:
+    branches: [videoflow-pro-release]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble APK and source zip
+        run: |
+          mkdir -p dist
+          cat release/VideoFlow-Pro.apk.part* > dist/VideoFlow-Pro.apk
+          cp release/VideoFlow-Source.zip dist/
+          (cd dist && sha256sum VideoFlow-Pro.apk VideoFlow-Source.zip | tee ../SHA256SUMS.txt)
+          grep -q "$(cut -d' ' -f1 release/VideoFlow-Pro.apk.sha256)" SHA256SUMS.txt
+      - name: Verify signature with Google's apksigner
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs dist/VideoFlow-Pro.apk | tee apksigner.txt
+          "$BT/aapt2" dump badging dist/VideoFlow-Pro.apk | grep -E "^package|sdkVersion|targetSdk|native-code|application-label:" | tee badging.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install and use the signed APK on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash ci/smoke-release.sh dist/VideoFlow-Pro.apk
+      - name: Gate – signature verified and signed APK installs
+        run: grep -q "Verifies" apksigner.txt && grep -q "PASS install_signed_release" smoke/results.txt && cat smoke/results.txt
+      - name: Publish GitHub release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete videoflow-pro-v1.0.1 --yes --cleanup-tag -R ${{ github.repository }} || true
+          gh release create videoflow-pro-v1.0.1 dist/VideoFlow-Pro.apk dist/VideoFlow-Source.zip SHA256SUMS.txt \
+            -R ${{ github.repository }} --target ${{ github.sha }} --title "VideoFlow Pro 1.0.1" --notes-file release/NOTES.md
+      - name: Save results
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p r && cp -r smoke apksigner.txt badging.txt SHA256SUMS.txt r/ 2>/dev/null || true
+          cd r && git init -q && git checkout -q -b videoflow-pro-release-results
+          git config user.name "VideoFlow CI"; git config user.email "ci@users.noreply.github.com"
+          echo "run=${{ github.run_id }} $(date -u)" > RUN.txt
+          git add -A && git commit -qm "release verify ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" videoflow-pro-release-results
