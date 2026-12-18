@@ -7,6 +7,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - run: |
+          set +e; mkdir -p out
           pip install -q "yt-dlp[default]" && yt-dlp --version
           curl -fsSL https://deno.land/install.sh | sh -s -- -y > /dev/null; export PATH="$HOME/.deno/bin:$PATH"; deno --version | head -1
           git clone -q --depth 1 --branch v0.10.1 https://github.com/quickjs-ng/quickjs.git /tmp/qjs && cmake -S /tmp/qjs -B /tmp/qb -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build /tmp/qb -j4 > /dev/null; QJS=$(find /tmp/qb -maxdepth 2 -name qjs -type f | head -1); echo "qjs=$QJS"
