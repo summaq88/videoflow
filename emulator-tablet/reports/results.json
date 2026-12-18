@@ -1,0 +1,51 @@
+[
+ {
+  "test": "ui_tablet_en_light",
+  "status": "PASS",
+  "detail": "home → quality sheet → download → downloads tabs → player → settings → accounts",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631717582
+ },
+ {
+  "test": "ui_tablet_ar_dark",
+  "status": "PASS",
+  "detail": "home → quality sheet → download → downloads tabs → player → settings → accounts",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631767181
+ },
+ {
+  "test": "ui_tablet_ar_light",
+  "status": "PASS",
+  "detail": "home → quality sheet → download → downloads tabs → player → settings → accounts",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631814672
+ },
+ {
+  "test": "ui_tablet_en_dark",
+  "status": "PASS",
+  "detail": "home → quality sheet → download → downloads tabs → player → settings → accounts",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631861118
+ },
+ {
+  "test": "share_intent",
+  "status": "PASS",
+  "detail": "ACTION_SEND text with a link → download completed without copying the URL",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631868973
+ },
+ {
+  "test": "language_switch_rtl",
+  "status": "PASS",
+  "detail": "in-app switch to Arabic → RTL layout, back to English",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631877194
+ },
+ {
+  "test": "direct_download_playback",
+  "status": "PASS",
+  "detail": "file=Big_Buck_Bunny_360_10s_1MB (1).mp4 size=991017 durationMs=10000 path=Download\/VideoFlow\/ 640x360",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797631884651
+ }
+]

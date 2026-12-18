@@ -1,0 +1,5 @@
+PASS launch: app process started
+PASS background_swipe_screen_off(swiped=yes): download finished after Home + swipe from recents (VideoFlow tasks in recents before=1 after=0, process after swipe=10025) + screen off
+PASS force_stop_respected: no transfer after force-stop (1140 KB kept)
+PASS queue_restored_after_force_stop: resumed from 1140 KB and saved after reopening
+PASS reboot_restores_queue: download resumed (from 540 KB) and finished after reboot without opening the app

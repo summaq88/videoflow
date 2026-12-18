@@ -1,0 +1,38 @@
+  Timer<REG>{<0>com.videoflow.pro} NOT active, 0 running bg jobs
+  
+  Timer<REG>{<0>com.google.android.settings.intelligence} NOT active, 0 running bg jobs
+  
+--
+    <0>com.videoflow.pro: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.android.settings: ShrinkableDebits { debit tally: 0, bucket: 6 }
+    <0>com.google.android.settings.intelligence: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.google.android.projection.gearhead: ShrinkableDebits { debit tally: 0, bucket: 0 }
+--
+  10192: {com.videoflow.pro}
+
+Current stats at 2026-12-18-22-18-59 (-1m4s38ms) over +1m4s38ms:
+  Max concurrency: 12 total, 0 foreground
+--
+  u0a192 / com.videoflow.pro:
+    1x pending 60% 1x active 
+    1x successful_finish
+
+--
+          -40s451ms   START: #u0a192/32 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+          -40s181ms    STOP: #u0a141/2000005 com.google.android.gm/com.android.mail.widget.NotifyDatasetChangedJob$NotifyDatasetChangedJobService last work dequeued
+          -39s912ms   START: #u0a142/1043 com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService
+          -39s873ms   START: #u0a142/555000000 com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService
+--
+           -2s030ms    STOP: #u0a192/32 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+           -1s688ms    STOP: #u0a142/1043 com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService app called jobFinished
+           -1s033ms   START: #u0a142/1033 com.google.android.apps.photos/.dbprocessor.impl.DatabaseProcessorJobService
+           -1s028ms    STOP: #u0a142/1033 com.google.android.apps.photos/.dbprocessor.impl.DatabaseProcessorJobService app called jobFinished
+--
+      4cd8e2d {androidx.work.systemjobscheduler} #u0a192/32 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+      u0a192 tag=*job*/@androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService#32
+      Source: uid=u0a192 user=0 pkg=com.videoflow.pro
+      JobInfo:
+        Service: com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        Priority: 400 [HIGH]
+        Flags: 2
+        Internal flags: 1 HAS_FOREGROUND_EXEMPTION
