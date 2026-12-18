@@ -1,0 +1,4 @@
+PASS install_signed_release
+PASS launch_release
+FAIL release_analyze: text="" text="" text="" text="" text="" text="" text="Pixel Launcher isn't responding" text="" text="" text="" text="Close app" text="Wait" 
+FAIL release_real_download

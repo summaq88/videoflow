@@ -1,0 +1,60 @@
+12-18 22:34:55.702 I/AndroidRuntime( 7919): Leaving lock profiling enabled
+12-18 22:34:55.755 D/AndroidRuntime( 7919): Calling main entry com.android.commands.content.Content
+12-18 22:34:55.758 D/AndroidRuntime( 7919): Shutting down VM
+12-18 22:34:55.763 I/AndroidRuntime( 7919): NOTE: attach of thread 'binder:7919_1' failed
+12-18 22:34:59.624 D/AndroidRuntime( 7932): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:34:59.626 I/AndroidRuntime( 7932): Using default boot image
+12-18 22:34:59.626 I/AndroidRuntime( 7932): Leaving lock profiling enabled
+12-18 22:34:59.678 D/AndroidRuntime( 7932): Calling main entry com.android.commands.content.Content
+12-18 22:34:59.682 D/AndroidRuntime( 7932): Shutting down VM
+12-18 22:34:59.684 I/AndroidRuntime( 7932): NOTE: attach of thread 'binder:7932_2' failed
+12-18 22:35:03.544 D/AndroidRuntime( 7946): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:03.546 I/AndroidRuntime( 7946): Using default boot image
+12-18 22:35:03.546 I/AndroidRuntime( 7946): Leaving lock profiling enabled
+12-18 22:35:03.600 D/AndroidRuntime( 7946): Calling main entry com.android.commands.content.Content
+12-18 22:35:03.605 D/AndroidRuntime( 7946): Shutting down VM
+12-18 22:35:03.608 I/AndroidRuntime( 7946): NOTE: attach of thread 'binder:7946_2' failed
+12-18 22:35:07.468 D/AndroidRuntime( 7960): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:07.470 I/AndroidRuntime( 7960): Using default boot image
+12-18 22:35:07.470 I/AndroidRuntime( 7960): Leaving lock profiling enabled
+12-18 22:35:07.527 D/AndroidRuntime( 7960): Calling main entry com.android.commands.content.Content
+12-18 22:35:07.530 D/AndroidRuntime( 7960): Shutting down VM
+12-18 22:35:11.394 D/AndroidRuntime( 7974): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:11.396 I/AndroidRuntime( 7974): Using default boot image
+12-18 22:35:11.396 I/AndroidRuntime( 7974): Leaving lock profiling enabled
+12-18 22:35:11.450 D/AndroidRuntime( 7974): Calling main entry com.android.commands.content.Content
+12-18 22:35:11.453 D/AndroidRuntime( 7974): Shutting down VM
+12-18 22:35:11.454 I/AndroidRuntime( 7974): NOTE: attach of thread 'binder:7974_2' failed
+12-18 22:35:15.314 D/AndroidRuntime( 7988): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:15.317 I/AndroidRuntime( 7988): Using default boot image
+12-18 22:35:15.317 I/AndroidRuntime( 7988): Leaving lock profiling enabled
+12-18 22:35:15.369 D/AndroidRuntime( 7988): Calling main entry com.android.commands.content.Content
+12-18 22:35:15.372 D/AndroidRuntime( 7988): Shutting down VM
+12-18 22:35:15.374 I/AndroidRuntime( 7988): NOTE: attach of thread 'binder:7988_1' failed
+12-18 22:35:19.236 D/AndroidRuntime( 8001): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:19.239 I/AndroidRuntime( 8001): Using default boot image
+12-18 22:35:19.239 I/AndroidRuntime( 8001): Leaving lock profiling enabled
+12-18 22:35:19.291 D/AndroidRuntime( 8001): Calling main entry com.android.commands.content.Content
+12-18 22:35:19.295 D/AndroidRuntime( 8001): Shutting down VM
+12-18 22:35:19.297 I/AndroidRuntime( 8001): NOTE: attach of thread 'binder:8001_1' failed
+12-18 22:35:23.156 D/AndroidRuntime( 8014): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:23.158 I/AndroidRuntime( 8014): Using default boot image
+12-18 22:35:23.158 I/AndroidRuntime( 8014): Leaving lock profiling enabled
+12-18 22:35:23.213 D/AndroidRuntime( 8014): Calling main entry com.android.commands.content.Content
+12-18 22:35:23.216 D/AndroidRuntime( 8014): Shutting down VM
+12-18 22:35:23.220 I/AndroidRuntime( 8014): NOTE: attach of thread 'binder:8014_1' failed
+12-18 22:35:27.077 D/AndroidRuntime( 8066): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:27.079 I/AndroidRuntime( 8066): Using default boot image
+12-18 22:35:27.079 I/AndroidRuntime( 8066): Leaving lock profiling enabled
+12-18 22:35:27.127 D/AndroidRuntime( 8066): Calling main entry com.android.commands.content.Content
+12-18 22:35:27.132 D/AndroidRuntime( 8066): Shutting down VM
+12-18 22:35:30.988 D/AndroidRuntime( 8080): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:30.990 I/AndroidRuntime( 8080): Using default boot image
+12-18 22:35:30.990 I/AndroidRuntime( 8080): Leaving lock profiling enabled
+12-18 22:35:31.037 D/AndroidRuntime( 8080): Calling main entry com.android.commands.content.Content
+12-18 22:35:31.040 D/AndroidRuntime( 8080): Shutting down VM
+12-18 22:35:34.896 D/AndroidRuntime( 8093): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 22:35:34.898 I/AndroidRuntime( 8093): Using default boot image
+12-18 22:35:34.898 I/AndroidRuntime( 8093): Leaving lock profiling enabled
+12-18 22:35:34.947 D/AndroidRuntime( 8093): Calling main entry com.android.commands.content.Content
+12-18 22:35:34.950 D/AndroidRuntime( 8093): Shutting down VM

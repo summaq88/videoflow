@@ -1,0 +1,18 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: O=VideoFlow, CN=VideoFlow Pro
+V2 Signer: certificate SHA-256 digest: 88752ae9eb90b44131a64469fe0ee58b6734e4d28665dc8747dfaa43c51f462e
+V2 Signer: certificate SHA-1 digest: 3444c0802398dd813780e3bbb5e49c160ec4fe04
+V2 Signer: certificate MD5 digest: 63bf0b4077602b3c63b0da0e29691e6b
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 3072
+V2 Signer: public key SHA-256 digest: 3d2c22da29c04b0135f9fa9145c4e89a18f5322e69535c2b0f714de9b0d3ad5a
+V2 Signer: public key SHA-1 digest: 419ba71d8ffc6124bb351305d32d739993c635e2
+V2 Signer: public key MD5 digest: 305afc535a4aeca7754f896c5f95db7d

@@ -1,0 +1,3 @@
+    versionName=1.0.1
+    signatures=PackageSignatures{3209ac5 version:2, signatures:[72afb827], past signatures:[]}
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
