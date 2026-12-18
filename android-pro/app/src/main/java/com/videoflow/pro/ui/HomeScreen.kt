@@ -169,14 +169,19 @@ private fun ErrorCard(e: HomeError, vm: MainViewModel, onAccounts: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(msg, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyLarge)
-            if (e.kind == com.videoflow.pro.core.ErrorKind.UNKNOWN && e.detail.isNotBlank())
-                Text(e.detail, color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            var showDetail by remember(e) { mutableStateOf(e.kind == com.videoflow.pro.core.ErrorKind.UNKNOWN) }
+            if (showDetail && e.detail.isNotBlank())
+                Text(e.detail, color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp).testTag("errorDetail"))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val canLogin = (e.kind == com.videoflow.pro.core.ErrorKind.LOGIN_REQUIRED || e.kind == com.videoflow.pro.core.ErrorKind.AGE_RESTRICTED ||
                     e.kind == com.videoflow.pro.core.ErrorKind.PRIVATE) && e.platform?.loginSite == true
                 if (canLogin) TextButton(onClick = onAccounts) { Text(stringResource(R.string.sign_in)) }
                 if (e.kind == com.videoflow.pro.core.ErrorKind.NO_ALLOWED_NETWORK && e.url != null)
                     TextButton(onClick = { vm.queueWithoutInfo(e.url) }, modifier = Modifier.testTag("queueOffline")) { Text(stringResource(R.string.queue_for_later)) }
+                if (e.kind != null && e.kind.let { it.retryable || com.videoflow.pro.engine.Engine.isMethodProblem(it) })
+                    TextButton(onClick = { vm.submit() }, modifier = Modifier.testTag("errorRetry")) { Text(stringResource(R.string.retry)) }
+                if (!showDetail && e.detail.isNotBlank())
+                    TextButton(onClick = { showDetail = true }) { Text(stringResource(R.string.details)) }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.ok)) }
             }

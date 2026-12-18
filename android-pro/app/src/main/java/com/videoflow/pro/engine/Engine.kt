@@ -110,26 +110,48 @@ class Engine(
     fun hasJsRuntime() = jsRuntime() != null
 
     /**
-     * Options shared by every run.
-     * mode "fast": YouTube clients that need no JavaScript (seconds on a phone).
-     * mode "full": web/TV clients with QuickJS solving YouTube's challenge (slower, works when fast doesn't).
-     * mode "alt":  other clients, a last resort after an HTTP 403.
+     * Options shared by every run. A YouTube method is "<clients>@<4|6>":
+     *  vr   – android_vr client, no JavaScript needed (fast on a phone)
+     *  auto – yt-dlp's own current default clients, with QuickJS solving YouTube's challenge
+     *  tv   – TV / embedded / mobile-web clients with QuickJS
+     *  @4 / @6 – connect over IPv4 first or IPv6 first
      */
     private fun common(req: YoutubeDLRequest, mode: String, platform: Platform, cookieFile: File?) {
-        req.addOption("--proxy", proxy.url())
+        val m = normalizeMode(mode)
+        val family = if (platform == Platform.YOUTUBE && m.endsWith("@6")) LocalProxy.Family.V6 else LocalProxy.Family.V4
+        req.addOption("--proxy", proxy.url(family))
         req.addOption("--cache-dir", File(context.cacheDir, "yt-dlp").absolutePath)
         req.addOption("--socket-timeout", "20")
         req.addOption("--no-playlist")
         req.addOption("--no-color")
         if (cookieFile != null) req.addOption("--cookies", cookieFile.absolutePath)
         if (platform != Platform.YOUTUBE) return
-        if (mode == "fast") {
-            req.addOption("--extractor-args", "youtube:player_client=visionos,android_vr")
+        val clients = m.substringBefore('@')
+        if (clients == "vr") {
+            req.addOption("--extractor-args", "youtube:player_client=android_vr")
             return
         }
         jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
         req.addOption("--remote-components", "ejs:github")
-        req.addOption("--extractor-args", if (mode == "alt") "youtube:player_client=tv,web_embedded,mweb" else "youtube:player_client=android_vr,tv,web_safari")
+        if (clients == "tv") req.addOption("--extractor-args", "youtube:player_client=tv,web_safari,web_embedded,mweb")
+        // "auto": no client pinned – yt-dlp's maintained defaults.
+    }
+
+    /** True when the allowed network has a global IPv6 address (otherwise the @6 methods would just repeat @4). */
+    private fun hasIpv6(): Boolean = try {
+        val net = policy.allowed.value?.network
+        val lp = net?.let { context.getSystemService(android.net.ConnectivityManager::class.java).getLinkProperties(it) }
+        lp?.linkAddresses?.any { it.address is java.net.Inet6Address && !it.address.isLinkLocalAddress && !it.address.isSiteLocalAddress } == true
+    } catch (_: Exception) { false }
+
+    /** YouTube methods in the order they are tried. */
+    fun youtubeMethods(): List<String> = methodOrder(hasIpv6())
+
+    /** Updates yt-dlp after a YouTube block, at most once every 2 hours. */
+    suspend fun updateAfterBlock(): Boolean {
+        val prefs = context.getSharedPreferences("engine", Context.MODE_PRIVATE)
+        if (System.currentTimeMillis() - prefs.getLong("lastUpdate", 0) < 2 * 3600_000L) return false
+        return try { Log.i(TAG, "blocked by YouTube – updating yt-dlp: " + update(force = true)); true } catch (e: Exception) { false }
     }
 
     private suspend fun waitUpdate() { var i = 0; while (updating && i++ < 400) kotlinx.coroutines.delay(100) }
@@ -161,7 +183,7 @@ class Engine(
         }
 
     /** Reads title, duration, thumbnail and the qualities that actually exist. */
-    suspend fun info(url: String, platform: Platform, mode: String = "fast", timeoutSec: Long = 75): VideoInfo {
+    suspend fun info(url: String, platform: Platform, mode: String = "vr@4", timeoutSec: Long = 75): VideoInfo {
         if (!awaitReady()) throw EngineException("ERROR: engine: ${initError ?: "could not start"}")
         waitUpdate()
         val pid = "info-" + System.nanoTime()
@@ -183,15 +205,33 @@ class Engine(
         }
     }
 
-    /** Analyze with the fast method, then the full one for YouTube when the fast one fails. */
+    /**
+     * Analyze. For YouTube, methods are tried in turn while YouTube blocks or refuses the request
+     * (bot check, 403, missing formats); after a bot check the engine is updated once and the first methods retried.
+     */
     suspend fun analyze(url: String, platform: Platform): VideoInfo {
-        return try {
-            info(url, platform, "fast", if (platform == Platform.YOUTUBE) 45 else 75)
-        } catch (e: EngineException) {
-            if (platform != Platform.YOUTUBE) throw e
-            Log.i(TAG, "fast analyze failed, trying full: ${e.output.take(200)}")
-            info(url, platform, "full", 150)
+        if (platform != Platform.YOUTUBE) return info(url, platform, "auto@4", 75)
+        var last: EngineException? = null
+        var updated = false
+        var methods = youtubeMethods()
+        var i = 0
+        while (i < methods.size) {
+            val m = methods[i]
+            try {
+                return info(url, platform, m, if (m.startsWith("vr")) 45 else 150)
+            } catch (e: EngineException) {
+                last = e
+                val kind = com.videoflow.pro.core.Errors.classify(e.output)
+                Log.i(TAG, "YouTube method $m failed: $kind ${com.videoflow.pro.core.Errors.detail(e.output)}")
+                if (!isMethodProblem(kind)) throw e
+                if (kind == com.videoflow.pro.core.ErrorKind.BOT_CHECK && !updated) {
+                    updated = true
+                    if (updateAfterBlock()) { methods = youtubeMethods(); i = 0; continue }
+                }
+            }
+            i++
         }
+        throw last ?: EngineException("ERROR: no method worked")
     }
 
     data class DownloadResult(val files: List<File>, val main: File, val width: Int, val height: Int)
@@ -215,11 +255,7 @@ class Engine(
             if (reuse) req.addOption("--load-info-json", info!!.absolutePath)
             req.addOption("-f", Formats.selector(choice, singleFile = attempt >= 2))
             Formats.containerOptions(choice).forEach { (k, v) -> if (v == null) req.addOption(k) else req.addOption(k, v) }
-            val mode = when {
-                attempt == 0 -> infoMode
-                attempt == 1 -> if (infoMode == "full") "alt" else "full"
-                else -> "alt"
-            }
+            val mode = if (platform != Platform.YOUTUBE) "auto@4" else nextMethod(youtubeMethods(), normalizeMode(infoMode), attempt)
             common(req, mode, platform, cookie)
             req.addOption("-o", dir.absolutePath + "/%(title).90B [%(id)s].%(ext)s")
             req.addOption("--windows-filenames")
@@ -295,6 +331,31 @@ class Engine(
 
     companion object {
         private const val TAG = "VFEngine"
+
+        /** Old saved method names → new ones. */
+        fun normalizeMode(mode: String): String = when (mode) {
+            "fast" -> "vr@4"; "full" -> "auto@4"; "alt" -> "tv@4"
+            else -> if (mode.contains('@')) mode else "$mode@4"
+        }
+
+        fun methodOrder(ipv6: Boolean): List<String> {
+            val v4 = listOf("vr@4", "auto@4", "tv@4")
+            return if (ipv6) v4 + listOf("vr@6", "auto@6", "tv@6") else v4
+        }
+
+        /** The method for download attempt n: the one analysis used, then the following ones in order. */
+        fun nextMethod(order: List<String>, start: String, attempt: Int): String {
+            val i = order.indexOf(start).coerceAtLeast(0)
+            return order[(i + attempt) % order.size]
+        }
+
+        /** Errors where another YouTube method may succeed. */
+        fun isMethodProblem(k: com.videoflow.pro.core.ErrorKind) = k in setOf(
+            com.videoflow.pro.core.ErrorKind.BOT_CHECK, com.videoflow.pro.core.ErrorKind.FORBIDDEN_403,
+            com.videoflow.pro.core.ErrorKind.UNKNOWN, com.videoflow.pro.core.ErrorKind.NOT_FOUND,
+            com.videoflow.pro.core.ErrorKind.TIMEOUT, com.videoflow.pro.core.ErrorKind.IP_BLOCKED,
+            com.videoflow.pro.core.ErrorKind.LOGIN_REQUIRED,
+        )
 
         fun parseInfo(json: String, url: String, platform: Platform, infoPath: String?, mode: String): VideoInfo {
             var o = JSONObject(json)

@@ -124,8 +124,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                             dao.setState(id, DlState.WAITING_NETWORK); continue
                         }
                         val platform = Platform.of(item.platform)
-                        val canRetry = settings.autoRetry && item.attempt < MAX_ATTEMPTS
-                        val switchMethod = platform == Platform.YOUTUBE && kind in setOf(ErrorKind.FORBIDDEN_403, ErrorKind.BOT_CHECK, ErrorKind.UNKNOWN, ErrorKind.NOT_FOUND, ErrorKind.TIMEOUT)
+                        val maxAttempts = if (platform == Platform.YOUTUBE) maxOf(MAX_ATTEMPTS, Graph.engine.youtubeMethods().size) else MAX_ATTEMPTS
+                        val canRetry = settings.autoRetry && item.attempt < maxAttempts
+                        val switchMethod = platform == Platform.YOUTUBE && com.videoflow.pro.engine.Engine.isMethodProblem(kind)
+                        if (switchMethod && kind == ErrorKind.BOT_CHECK) Graph.engine.updateAfterBlock()
                         if (canRetry && (kind.retryable || switchMethod)) {
                             val next = item.attempt + 1
                             dao.update(item.copy(attempt = next, state = DlState.DOWNLOADING, speedBps = 0))

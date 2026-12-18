@@ -21,9 +21,11 @@ import java.util.concurrent.atomic.AtomicLong
  * A random password stops other apps on the phone from using it.
  */
 class LocalProxy(private val policy: NetworkPolicy) {
-    private val user = "vf"
+    /** The proxy user name picks the address family: "v4" = IPv4 first, "v6" = IPv6 first (other family as fallback). */
+    enum class Family(val user: String) { V4("v4"), V6("v6") }
     private val pass = ByteArray(18).also { SecureRandom().nextBytes(it) }.let { Base64.encodeToString(it, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING) }
-    private val expectedAuth = "Basic " + Base64.encodeToString("$user:$pass".toByteArray(), Base64.NO_WRAP)
+    private fun authFor(f: Family) = "Basic " + Base64.encodeToString("${f.user}:$pass".toByteArray(), Base64.NO_WRAP)
+    private val auths = Family.entries.associateBy { authFor(it) }
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "vf-proxy").apply { isDaemon = true } }
 
@@ -33,9 +35,9 @@ class LocalProxy(private val policy: NetworkPolicy) {
     val refused = AtomicLong(0)
 
     @Synchronized
-    fun url(): String {
+    fun url(family: Family = Family.V4): String {
         val s = server ?: start()
-        return "http://$user:$pass@127.0.0.1:${s.localPort}"
+        return "http://${family.user}:$pass@127.0.0.1:${s.localPort}"
     }
 
     @Synchronized
@@ -81,7 +83,8 @@ class LocalProxy(private val policy: NetworkPolicy) {
                 val reqLine = head.first()
                 val headers = head.drop(1)
                 val auth = headers.firstOrNull { it.startsWith("Proxy-Authorization:", true) }?.substringAfter(':')?.trim()
-                if (auth != expectedAuth) {
+                val family = auths[auth]
+                if (family == null) {
                     cout.write("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"vf\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                 }
                 val parts = reqLine.split(' ')
@@ -96,7 +99,7 @@ class LocalProxy(private val policy: NetworkPolicy) {
                 if (method.equals("CONNECT", true)) {
                     val host = parts[1].substringBeforeLast(':')
                     val port = parts[1].substringAfterLast(':').toIntOrNull() ?: 443
-                    val up = open(net, host, port) ?: run {
+                    val up = open(net, host, port, family) ?: run {
                         cout.write("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                     }
                     up.use { u ->
@@ -109,7 +112,7 @@ class LocalProxy(private val policy: NetworkPolicy) {
                         cout.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                     }
                     val port = if (target.port > 0) target.port else 80
-                    val up = open(net, target.host, port) ?: run {
+                    val up = open(net, target.host, port, family) ?: run {
                         cout.write("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                     }
                     up.use { u ->
@@ -128,9 +131,11 @@ class LocalProxy(private val policy: NetworkPolicy) {
         }
     }
 
-    private fun open(net: android.net.Network, host: String, port: Int): Socket? {
+    private fun open(net: android.net.Network, host: String, port: Int, family: Family): Socket? {
         return try {
-            val addrs = net.getAllByName(host.trim('[', ']'))
+            val all = net.getAllByName(host.trim('[', ']'))
+            // YouTube's bot check targets IPv6 ranges far more often, so IPv4 goes first unless asked otherwise.
+            val addrs = all.sortedBy { a -> if ((a is java.net.Inet4Address) == (family == Family.V4)) 0 else 1 }
             var last: Exception? = null
             for (a in addrs) {
                 try {

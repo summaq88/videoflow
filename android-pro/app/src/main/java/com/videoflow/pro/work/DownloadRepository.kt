@@ -100,7 +100,7 @@ class DownloadRepository(private val context: Context) {
             title = info?.title ?: url, uploader = info?.uploader, durationSec = info?.durationSec,
             thumbnailUrl = info?.thumbnail, format = choice.format, quality = choice.quality,
             subtitles = s.subtitles && !choice.isAudio, state = DlState.QUEUED,
-            infoMode = info?.mode ?: "fast", infoPath = info?.infoPath, videoId = info?.id,
+            infoMode = info?.mode ?: "vr@4", infoPath = info?.infoPath, videoId = info?.id,
             totalBytes = info?.approxBytes ?: 0,
         )
         dao.insert(item)
