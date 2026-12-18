@@ -1,0 +1,56 @@
+dQw4w9WgXcQ js=none client=android_vr rc=1 time=1s bytes=0 ERROR: unable to download video data: HTTP Error 403: Forbidden
+dQw4w9WgXcQ js=quickjs client=android_vr rc=1 time=2s bytes=0 ERROR: unable to download video data: HTTP Error 403: Forbidden
+dQw4w9WgXcQ js=none client=default rc=0 time=1s bytes=9119316 
+dQw4w9WgXcQ js=quickjs client=default rc=0 time=2s bytes=9119316 
+dQw4w9WgXcQ js=none client=tv,web_safari rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=tv,web_safari rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=android_vr,tv,web_safari rc=1 time=2s bytes=0 ERROR: unable to download video data: HTTP Error 403: Forbidden
+dQw4w9WgXcQ js=quickjs client=android_vr,tv,web_safari rc=1 time=3s bytes=0 ERROR: unable to download video data: HTTP Error 403: Forbidden
+dQw4w9WgXcQ js=none client=tv rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=tv rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=web_safari rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=web_safari rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=mweb rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=mweb rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=web_embedded rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=web_embedded rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=tv_simply rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=tv_simply rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=ios rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=ios rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=none client=android rc=0 time=2s bytes=11829048 
+dQw4w9WgXcQ js=quickjs client=android rc=0 time=1s bytes=11829048 
+dQw4w9WgXcQ js=none client=android_sdkless rc=0 time=2s bytes=9119316 
+dQw4w9WgXcQ js=quickjs client=android_sdkless rc=0 time=2s bytes=9119316 
+dQw4w9WgXcQ js=none client=web_creator rc=1 time=1s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Please sign in. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how
+dQw4w9WgXcQ js=quickjs client=web_creator rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Please sign in. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how
+dQw4w9WgXcQ js=none client=web_music rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+dQw4w9WgXcQ js=quickjs client=web_music rc=1 time=2s bytes=0 ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+9bZkp7q19f0 js=none client=android_vr rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=android_vr rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=default rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=default rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=tv,web_safari rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=tv,web_safari rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=android_vr,tv,web_safari rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=android_vr,tv,web_safari rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=tv rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=tv rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=web_safari rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=web_safari rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=mweb rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=mweb rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=web_embedded rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=web_embedded rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=tv_simply rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=tv_simply rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=ios rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
+9bZkp7q19f0 js=quickjs client=ios rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
+9bZkp7q19f0 js=none client=android rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
+9bZkp7q19f0 js=quickjs client=android rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
+9bZkp7q19f0 js=none client=android_sdkless rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=android_sdkless rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=web_creator rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=quickjs client=web_creator rc=1 time=1s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authenticat
+9bZkp7q19f0 js=none client=web_music rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
+9bZkp7q19f0 js=quickjs client=web_music rc=1 time=2s bytes=0 ERROR: [youtube] 9bZkp7q19f0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dl
