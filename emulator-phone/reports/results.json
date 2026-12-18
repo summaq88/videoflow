@@ -1,0 +1,44 @@
+[
+ {
+  "test": "probe_engine",
+  "status": "INFO",
+  "detail": "version=2025.11.12 order=[asl@4, and@4, def@4, vr@4, tv@4]",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629336126
+ },
+ {
+  "test": "probe_asl@4",
+  "status": "PASS",
+  "detail": "qualities=[2160, 1440, 1080, 720, 480, 360, 240, 144] 20s file=9174812 4K Remaster) [dQw4w9WgXcQ].mp4",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629356485
+ },
+ {
+  "test": "probe_and@4",
+  "status": "PASS",
+  "detail": "qualities=[360] 13s file=11829048 4K Remaster) [dQw4w9WgXcQ].mp4",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629369686
+ },
+ {
+  "test": "probe_def@4",
+  "status": "PASS",
+  "detail": "qualities=[2160, 1440, 1080, 720, 480, 360, 240, 144] 28s file=9174812 4K Remaster) [dQw4w9WgXcQ].mp4",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629397990
+ },
+ {
+  "test": "probe_vr@4",
+  "status": "FAIL",
+  "detail": "after 11s: WARNING: Your yt-dlp version (2025.11.12) is older than 90 days!\n         It is strongly recommended to always use the latest version.\n         Run \"yt-dlp --update\" or \"yt-dlp -U\" to update.\n         To suppress this warning, add --no-update to your",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629409349
+ },
+ {
+  "test": "probe_cascade",
+  "status": "PASS",
+  "detail": "analyze picked asl@4 in 4s, qualities=[2160, 1440, 1080, 720, 480, 360, 240, 144]",
+  "device": "sdk_gphone64_x86_64",
+  "time": 1797629414042
+ }
+]
