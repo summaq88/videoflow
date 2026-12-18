@@ -1,0 +1,32 @@
+name: YouTube method probe
+on: { push: { branches: [yt-probe] } }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - run: |
+          pip install -q "yt-dlp[default]" && yt-dlp --version
+          curl -fsSL https://deno.land/install.sh | sh -s -- -y > /dev/null; export PATH="$HOME/.deno/bin:$PATH"; deno --version | head -1
+          git clone -q --depth 1 --branch v0.10.1 https://github.com/quickjs-ng/quickjs.git /tmp/qjs && cmake -S /tmp/qjs -B /tmp/qb -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build /tmp/qb -j4 > /dev/null; QJS=$(find /tmp/qb -maxdepth 2 -name qjs -type f | head -1); echo "qjs=$QJS"
+          mkdir -p out; R=out/results.txt
+          yt-dlp --version > out/version.txt
+          for v in jNQXAC9IVRw dQw4w9WgXcQ; do
+            for c in "android_vr" "default" "tv,web_safari" "android_vr,tv,web_safari" "tv" "web_safari" "mweb" "web_embedded" "tv_simply" "ios"; do
+              for js in quickjs; do
+                args=(--no-playlist --remote-components ejs:github --js-runtimes "quickjs:$QJS" -f "b[height<=360]/bv*[height<=360]+ba/18/b" -o "/tmp/dl/%(id)s.%(ext)s" --force-overwrites)
+                [ "$c" != "default" ] && args+=(--extractor-args "youtube:player_client=$c")
+                rm -rf /tmp/dl; start=$(date +%s)
+                timeout 240 yt-dlp -4 "${args[@]}" "https://www.youtube.com/watch?v=$v" > /tmp/log.txt 2>&1; rc=$?
+                t=$(( $(date +%s) - start )); sz=$(du -sb /tmp/dl 2>/dev/null | cut -f1)
+                err=$(grep -m1 "ERROR" /tmp/log.txt | cut -c1-160)
+                echo "$v client=$c rc=$rc time=${t}s bytes=${sz:-0} $err" | tee -a $R
+              done
+            done
+          done
+      - if: always()
+        env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          cd out && git init -q && git checkout -q -b yt-probe-results && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm probe && git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" yt-probe-results
