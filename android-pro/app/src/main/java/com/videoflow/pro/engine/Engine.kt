@@ -371,8 +371,9 @@ class Engine(
         fun methodOrder(ipv6: Boolean): List<String> {
             // Order from live checks (Dec 2026): android_sdkless / android / defaults download without JavaScript;
             // android_vr formats get HTTP 403; web/TV clients need a JS runtime that is too slow on phones.
-            val v4 = listOf("asl@4", "and@4", "def@4", "vr@4", "tv@4")
-            return if (ipv6) listOf("asl@4", "and@4", "def@4", "asl@6", "and@6", "def@6", "vr@4", "tv@4") else v4
+            // "and" (android) only offers 360p, so it comes after the two that offer every quality.
+            val v4 = listOf("asl@4", "def@4", "and@4", "vr@4", "tv@4")
+            return if (ipv6) listOf("asl@4", "def@4", "asl@6", "def@6", "and@4", "and@6", "vr@4", "tv@4") else v4
         }
 
         /** The method for download attempt n: the one analysis used, then the following ones in order. */
