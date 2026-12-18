@@ -170,14 +170,15 @@ class ParseInfoTest {
 
 class YoutubeMethodsTest {
     @Test fun orderAndFallback() {
-        assertEquals(listOf("vr@4", "auto@4", "tv@4"), Engine.methodOrder(false))
-        assertEquals(6, Engine.methodOrder(true).size)
-        assertEquals("vr@4", Engine.normalizeMode("fast"))
+        assertEquals(listOf("tvs@4", "auto@4", "tv@4", "vr@4"), Engine.methodOrder(false))
+        assertEquals(7, Engine.methodOrder(true).size)
+        assertEquals("tvs@4", Engine.normalizeMode("fast"))
         assertEquals("auto@4", Engine.normalizeMode("full"))
         val o = Engine.methodOrder(true)
         assertEquals("auto@4", Engine.nextMethod(o, "auto@4", 0))
         assertEquals("tv@4", Engine.nextMethod(o, "auto@4", 1))
-        assertEquals("vr@6", Engine.nextMethod(o, "auto@4", 2))
+        assertEquals("vr@4", Engine.nextMethod(o, "auto@4", 2))
+        assertEquals("tvs@6", Engine.nextMethod(o, "auto@4", 3))
         assertTrue(Engine.isMethodProblem(ErrorKind.BOT_CHECK))
         assertFalse(Engine.isMethodProblem(ErrorKind.PRIVATE))
     }

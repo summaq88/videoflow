@@ -133,7 +133,10 @@ class Engine(
         }
         jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
         req.addOption("--remote-components", "ejs:github")
-        if (clients == "tv") req.addOption("--extractor-args", "youtube:player_client=tv,web_safari,web_embedded,mweb")
+        when (clients) {
+            "tvs" -> req.addOption("--extractor-args", "youtube:player_client=tv_simply")
+            "tv" -> req.addOption("--extractor-args", "youtube:player_client=tv,web_safari,web_embedded,mweb")
+        }
         // "auto": no client pinned – yt-dlp's maintained defaults.
     }
 
@@ -157,13 +160,24 @@ class Engine(
     private suspend fun waitUpdate() { var i = 0; while (updating && i++ < 400) kotlinx.coroutines.delay(100) }
 
     /** Runs yt-dlp; cancellation of the coroutine kills the process. */
-    private suspend fun run(req: YoutubeDLRequest, pid: String, timeoutSec: Long?, onLine: ((Float, Long, String) -> Unit)?): String =
+    private suspend fun run(req: YoutubeDLRequest, pid: String, timeoutSec: Long?, onLine0: ((Float, Long, String) -> Unit)?, stallSec: Long? = null): String =
         withContext(Dispatchers.IO) {
             suspendCancellableCoroutine { cont ->
                 val timedOut = AtomicBoolean(false)
-                val killer = if (timeoutSec != null) java.util.concurrent.Executors.newSingleThreadScheduledExecutor().also { s ->
-                    s.schedule({ timedOut.set(true); try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }, timeoutSec, TimeUnit.SECONDS)
-                } else null
+                val killer = if (timeoutSec != null || stallSec != null) java.util.concurrent.Executors.newSingleThreadScheduledExecutor() else null
+                val kill = { timedOut.set(true); try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }
+                if (timeoutSec != null) killer!!.schedule({ kill() }, timeoutSec, TimeUnit.SECONDS)
+                // Stall watchdog: no output for stallSec before the download reaches 100 % → stop, so another method can run.
+                val last = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
+                val finishing = AtomicBoolean(false)
+                if (stallSec != null) killer!!.scheduleWithFixedDelay({
+                    if (!finishing.get() && System.currentTimeMillis() - last.get() > stallSec * 1000) { Log.w(TAG, "$pid stalled ${stallSec}s – stopping"); kill() }
+                }, 15, 15, TimeUnit.SECONDS)
+                val onLine: ((Float, Long, String) -> Unit)? = if (onLine0 == null && stallSec == null) null else { p, eta, line ->
+                    last.set(System.currentTimeMillis())
+                    if (p >= 99.9f) finishing.set(true)
+                    onLine0?.invoke(p, eta, line)
+                }
                 cont.invokeOnCancellation { try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }
                 val t = Thread({
                     try {
@@ -183,7 +197,7 @@ class Engine(
         }
 
     /** Reads title, duration, thumbnail and the qualities that actually exist. */
-    suspend fun info(url: String, platform: Platform, mode: String = "vr@4", timeoutSec: Long = 75): VideoInfo {
+    suspend fun info(url: String, platform: Platform, mode: String = "tvs@4", timeoutSec: Long = 75): VideoInfo {
         if (!awaitReady()) throw EngineException("ERROR: engine: ${initError ?: "could not start"}")
         waitUpdate()
         val pid = "info-" + System.nanoTime()
@@ -218,7 +232,7 @@ class Engine(
         while (i < methods.size) {
             val m = methods[i]
             try {
-                return info(url, platform, m, if (m.startsWith("vr")) 45 else 150)
+                return info(url, platform, m, if (m.startsWith("vr") || m.startsWith("tvs")) 75 else 150)
             } catch (e: EngineException) {
                 last = e
                 val kind = com.videoflow.pro.core.Errors.classify(e.output)
@@ -274,7 +288,7 @@ class Engine(
                 req.addOption("--sub-langs", "en.*,ar.*,-live_chat")
                 req.addOption("--convert-subs", "srt")
             }
-            run(req, id, null, onLine)
+            run(req, id, null, onLine, stallSec = 240)
             val files = dir.listFiles()?.filter { f ->
                 f.isFile && !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.contains(".temp.") &&
                     !f.name.endsWith(".json") && !Regex("""\.f\d+\.\w+$""").containsMatchIn(f.name)
@@ -334,13 +348,14 @@ class Engine(
 
         /** Old saved method names → new ones. */
         fun normalizeMode(mode: String): String = when (mode) {
-            "fast" -> "vr@4"; "full" -> "auto@4"; "alt" -> "tv@4"
+            "fast" -> "tvs@4"; "full" -> "auto@4"; "alt" -> "tv@4"
             else -> if (mode.contains('@')) mode else "$mode@4"
         }
 
         fun methodOrder(ipv6: Boolean): List<String> {
-            val v4 = listOf("vr@4", "auto@4", "tv@4")
-            return if (ipv6) v4 + listOf("vr@6", "auto@6", "tv@6") else v4
+            // Order from a live check (Dec 2026): tv_simply and yt-dlp's defaults download; android_vr formats now get HTTP 403.
+            val v4 = listOf("tvs@4", "auto@4", "tv@4", "vr@4")
+            return if (ipv6) v4 + listOf("tvs@6", "auto@6", "tv@6") else v4
         }
 
         /** The method for download attempt n: the one analysis used, then the following ones in order. */
