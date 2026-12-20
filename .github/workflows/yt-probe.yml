@@ -8,22 +8,23 @@ jobs:
     steps:
       - run: |
           set +e; mkdir -p out
-          pip install -q "yt-dlp[default]" && yt-dlp --version
+          pip install -q "yt-dlp[default]"; sudo apt-get install -y -qq ffmpeg > /dev/null && yt-dlp --version
           echo "no deno"
           git clone -q --depth 1 --branch v0.10.1 https://github.com/quickjs-ng/quickjs.git /tmp/qjs && cmake -S /tmp/qjs -B /tmp/qb -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build /tmp/qb -j4 > /dev/null; QJS=$(find /tmp/qb -maxdepth 2 -name qjs -type f | head -1); echo "qjs=$QJS"
           mkdir -p out; R=out/results.txt
           yt-dlp --version > out/version.txt
-          for v in dQw4w9WgXcQ 9bZkp7q19f0; do
-            for c in "android_vr" "default" "tv,web_safari" "android_vr,tv,web_safari" "tv" "web_safari" "mweb" "web_embedded" "tv_simply" "ios" "android" "android_sdkless" "web_creator" "web_music"; do
-              for js in none quickjs; do
-                args=(--no-playlist -f "b[height<=360]/bv*[height<=360]+ba/18/b" -o "/tmp/dl/%(id)s.%(ext)s" --force-overwrites)
-                [ "$js" = quickjs ] && args+=(--remote-components ejs:github --js-runtimes "quickjs:$QJS")
+          for v in dQw4w9WgXcQ; do
+            for c in "android_sdkless;player_skip=webpage,configs" "android_sdkless" "default" "android" "android_vr"; do
+              for q in 1080 720 360best; do
+                if [ $q = 360best ]; then F="b[height<=360]/18"; else F="bv*[height<=$q][ext=mp4]+ba[ext=m4a]/bv*[height<=$q]+ba/b[height<=$q]/b"; fi
+                args=(--no-playlist --newline -f "$F" -o "/tmp/dl/%(id)s.%(ext)s" --force-overwrites --retries 2 --fragment-retries 2 --merge-output-format mp4)
                 [ "$c" != "default" ] && args+=(--extractor-args "youtube:player_client=$c")
                 rm -rf /tmp/dl; start=$(date +%s)
-                timeout 240 yt-dlp -4 "${args[@]}" "https://www.youtube.com/watch?v=$v" > /tmp/log.txt 2>&1; rc=$?
+                timeout 150 yt-dlp -4 "${args[@]}" "https://www.youtube.com/watch?v=$v" > /tmp/log.txt 2>&1; rc=$?
                 t=$(( $(date +%s) - start )); sz=$(du -sb /tmp/dl 2>/dev/null | cut -f1)
-                err=$(grep -m1 "ERROR" /tmp/log.txt | cut -c1-160)
-                echo "$v js=$js client=$c rc=$rc time=${t}s bytes=${sz:-0} $err" | tee -a $R
+                fmt=$(grep -m1 "Downloading 1 format" /tmp/log.txt | sed 's/.*format(s): //')
+                err=$(grep -m1 -E "ERROR|Got error|403" /tmp/log.txt | cut -c1-140)
+                echo "q=$q client=$c rc=$rc time=${t}s bytes=${sz:-0} fmt=$fmt $err" | tee -a $R
               done
             done
           done
