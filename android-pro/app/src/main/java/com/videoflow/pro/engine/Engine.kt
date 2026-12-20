@@ -122,7 +122,7 @@ class Engine(
         val family = if (platform == Platform.YOUTUBE && m.endsWith("@6")) LocalProxy.Family.V6 else LocalProxy.Family.V4
         req.addOption("--proxy", proxy.url(family))
         req.addOption("--cache-dir", File(context.cacheDir, "yt-dlp").absolutePath)
-        req.addOption("--socket-timeout", "20")
+        req.addOption("--socket-timeout", "15")
         req.addOption("--no-playlist")
         req.addOption("--no-color")
         if (cookieFile != null) req.addOption("--cookies", cookieFile.absolutePath)

@@ -131,23 +131,23 @@ class LocalProxy(private val policy: NetworkPolicy) {
         }
     }
 
+    private val eyeballs = HappyEyeballs()
+
     private fun open(net: android.net.Network, host: String, port: Int, family: Family): Socket? {
         return try {
-            val all = net.getAllByName(host.trim('[', ']'))
-            // YouTube's bot check targets IPv6 ranges far more often, so IPv4 goes first unless asked otherwise.
-            val addrs = all.sortedBy { a -> if ((a is java.net.Inet4Address) == (family == Family.V4)) 0 else 1 }
-            var last: Exception? = null
-            for (a in addrs) {
-                try {
-                    val s = net.socketFactory.createSocket()
-                    s.connect(InetSocketAddress(a, port), 15_000)
-                    s.soTimeout = 60_000
-                    s.tcpNoDelay = true
-                    return s
-                } catch (e: Exception) { last = e }
-            }
-            Log.d(TAG, "connect $host failed: ${last?.message}")
-            null
+            val t0 = System.currentTimeMillis()
+            val all = net.getAllByName(host.trim('[', ']')).toList()
+            // IPv4 is preferred for YouTube's bot check, but both families race so a slow one never blocks.
+            val s = eyeballs.connect(host, all, family == Family.V4, open = { a, timeout ->
+                val sock = net.socketFactory.createSocket()
+                try { sock.connect(InetSocketAddress(a, port), timeout) } catch (e: Exception) { try { sock.close() } catch (_: Exception) { }; throw e }
+                sock.soTimeout = 60_000; sock.tcpNoDelay = true
+                sock
+            }, close = { try { it.close() } catch (_: Exception) { } })
+            val ms = System.currentTimeMillis() - t0
+            if (ms > 1500) Log.i(TAG, "slow connect $host ${ms} ms via ${s?.inetAddress}")
+            if (s == null) Log.d(TAG, "connect $host failed (${all.size} addresses)")
+            s
         } catch (e: Exception) { Log.d(TAG, "dns $host: ${e.message}"); null }
     }
 

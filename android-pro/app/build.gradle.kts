@@ -13,8 +13,8 @@ android {
         applicationId = "com.videoflow.pro"
         minSdk = 29          // Android 10
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The on-device engine (Python + yt-dlp + FFmpeg) ships native code per CPU type.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

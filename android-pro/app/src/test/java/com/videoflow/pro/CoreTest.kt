@@ -184,3 +184,42 @@ class YoutubeMethodsTest {
         assertFalse(Engine.isMethodProblem(ErrorKind.PRIVATE))
     }
 }
+
+class HappyEyeballsTest {
+    private val v4a = java.net.InetAddress.getByAddress("h", byteArrayOf(10, 0, 0, 1))
+    private val v4b = java.net.InetAddress.getByAddress("h", byteArrayOf(10, 0, 0, 2))
+    private val v6a = java.net.InetAddress.getByAddress("h", ByteArray(16) { if (it == 15) 1 else 0x20 })
+
+    @Test fun interleavesFamilies() {
+        val o = com.videoflow.pro.net.HappyEyeballs().order(listOf(v4a, v4b, v6a), firstV4 = true)
+        assertEquals(listOf(v4a, v6a, v4b), o)
+    }
+
+    @Test fun brokenIpv4DoesNotBlock() {
+        val he = com.videoflow.pro.net.HappyEyeballs(stagger = 250, attemptTimeoutMs = 6000)
+        val t0 = System.currentTimeMillis()
+        // IPv4 hangs for 6 s (like a broken route), IPv6 answers in 50 ms.
+        val r = he.connect("youtube.com", listOf(v4a, v4b, v6a), true, open = { a, _ ->
+            if (a is java.net.Inet4Address) { Thread.sleep(6000); throw java.io.IOException("timeout") } else { Thread.sleep(50); "v6" }
+        }, close = { })
+        val ms = System.currentTimeMillis() - t0
+        assertEquals("v6", r)
+        assertTrue("took $ms ms", ms < 1500)
+        // remembered: next time IPv6 goes first and wins immediately
+        val t1 = System.currentTimeMillis()
+        he.connect("youtube.com", listOf(v4a, v6a), true, open = { a, _ -> if (a is java.net.Inet4Address) { Thread.sleep(6000); throw java.io.IOException() } else "v6" }, close = { })
+        assertTrue(System.currentTimeMillis() - t1 < 300)
+    }
+
+    @Test fun fastFailureMovesOnImmediately() {
+        val he = com.videoflow.pro.net.HappyEyeballs(stagger = 2000)
+        val t0 = System.currentTimeMillis()
+        val r = he.connect("x", listOf(v4a, v6a), true, open = { a, _ -> if (a is java.net.Inet4Address) throw java.io.IOException("refused") else "ok" }, close = { })
+        assertEquals("ok", r); assertTrue(System.currentTimeMillis() - t0 < 1000)
+    }
+
+    @Test fun allFailReturnsNull() {
+        val r = com.videoflow.pro.net.HappyEyeballs().connect("x", listOf(v4a, v6a), true, open = { _, _ -> throw java.io.IOException("no") }, close = { })
+        assertNull(r)
+    }
+}
