@@ -154,11 +154,18 @@
     <string name="copy">Copy</string>
     <string name="step_connecting">connecting…</string>
     <string name="step_reading">reading video info…</string>
-    <string name="step_starting">starting download…</string>
+    <string name="step_starting">preparing download…</string>
     <string name="step_retrying">retrying…</string>
     <string name="step_other_method">trying another method…</string>
     <string name="e_bot">YouTube is blocking this Wi-Fi connection (\"confirm you\'re not a bot\"). The block is on your internet connection\'s address, not on VideoFlow, and every method was tried. Tap \"Use mobile data\" to download this video over your mobile data instead.</string>
     <string name="e_bot_mobile">YouTube is blocking both your Wi-Fi and your mobile data right now (\"confirm you\'re not a bot\"). These blocks usually lift on their own; tap Retry in a while.</string>
     <string name="e_no_mobile">Mobile data is not available. Turn on mobile data (and roaming if you are abroad and allowed it in Settings), then tap Retry.</string>
     <string name="use_mobile_data">Use mobile data</string>
+    <string name="step_selecting">selecting format…</string>
+    <string name="step_merging">merging audio and video…</string>
+    <string name="step_saving">saving file…</string>
+    <string name="of_fmt">%1$s of %2$s</string>
+    <string name="diag_log">Diagnostic log</string>
+    <string name="diag_log_sub">Steps, methods and errors for troubleshooting (no passwords or sign-in data)</string>
+    <string name="copied">Copied</string>
 </resources>

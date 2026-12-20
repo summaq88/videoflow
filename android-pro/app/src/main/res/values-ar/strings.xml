@@ -154,11 +154,18 @@
     <string name="copy">نسخ</string>
     <string name="step_connecting">جارٍ الاتصال…</string>
     <string name="step_reading">جارٍ قراءة معلومات الفيديو…</string>
-    <string name="step_starting">بدء التنزيل…</string>
+    <string name="step_starting">تحضير التنزيل…</string>
     <string name="step_retrying">إعادة المحاولة…</string>
     <string name="step_other_method">تجربة طريقة أخرى…</string>
     <string name="e_bot">يحظر YouTube اتصال الواي فاي هذا (\"تأكيد أنك لست روبوتًا\"). الحظر على عنوان اتصالك بالإنترنت وليس على VideoFlow، وقد جُرّبت كل الطرق. اضغط \"استخدام بيانات الجوال\" لتنزيل هذا الفيديو عبر بيانات الجوال بدلًا من ذلك.</string>
     <string name="e_bot_mobile">يحظر YouTube الآن الواي فاي وبيانات الجوال معًا (\"تأكيد أنك لست روبوتًا\"). عادةً يُرفع هذا الحظر تلقائيًا؛ اضغط إعادة بعد قليل.</string>
     <string name="e_no_mobile">بيانات الجوال غير متاحة. فعّل بيانات الجوال (والتجوال إن كنت خارج بلدك وسمحت به في الإعدادات)، ثم اضغط إعادة.</string>
     <string name="use_mobile_data">استخدام بيانات الجوال</string>
+    <string name="step_selecting">اختيار الصيغة…</string>
+    <string name="step_merging">دمج الصوت والفيديو…</string>
+    <string name="step_saving">حفظ الملف…</string>
+    <string name="of_fmt">%1$s من %2$s</string>
+    <string name="diag_log">سجل التشخيص</string>
+    <string name="diag_log_sub">الخطوات والطرق والأخطاء لحل المشكلات (بدون كلمات مرور أو بيانات تسجيل دخول)</string>
+    <string name="copied">تم النسخ</string>
 </resources>

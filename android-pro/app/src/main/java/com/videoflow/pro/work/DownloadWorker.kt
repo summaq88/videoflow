@@ -52,6 +52,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private val id get() = inputData.getString(KEY_ID) ?: ""
     private val dao get() = Graph.dao
     @Volatile private var lastDb = 0L
+    @Volatile private var storageFull = false
+
+    private fun freeBytes(): Long = Graph.freeSpaceOverride ?: (Graph.engine.workDir(id).let { it.mkdirs(); it.usableSpace })
     @Volatile private var lastNotif = 0L
     private val progressScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var wifiLock: WifiManager.WifiLock? = null
@@ -85,6 +88,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (settings.background) foreground(item)
 
         var acquired = false
+        var infoRetries = 0
         try {
             if (!Slots.tryAcquire()) {
                 dao.setState(id, DlState.QUEUED)
@@ -117,10 +121,48 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 holdWifi(net)
                 dao.setState(id, DlState.DOWNLOADING)
                 item = dao.get(id) ?: return Result.success()
+                if (freeBytes() < MIN_FREE) {
+                    if (viaCell) Graph.policy.releaseCell()
+                    DownloadLog.note(applicationContext, id, "not enough free space (${freeBytes() / 1048576} MB free)")
+                    fail(item, ErrorKind.STORAGE, ""); return Result.success()
+                }
+                // YouTube without saved video info: read it first with the fast parallel method race (every method is
+                // tried two at a time and the first answer wins), instead of trying methods one by one inside the
+                // download. This also ends a blocked or broken link with a clear error instead of a long wait at 0 %.
+                if (item.attempt == 0 && Platform.of(item.platform) == Platform.YOUTUBE &&
+                    (item.infoPath == null || !java.io.File(item.infoPath!!).exists())) {
+                    DownloadLog.note(applicationContext, id, "reading video info")
+                    val t0 = System.currentTimeMillis()
+                    val r = try {
+                        Result.success(kotlinx.coroutines.withTimeout(INFO_TIMEOUT_MS) { Graph.engine.analyze(item.url, Platform.YOUTUBE, overMobile = viaCell) })
+                    } catch (e: kotlinx.coroutines.TimeoutCancellationException) { Result.failure(EngineException("ERROR: reading video info timed out after ${INFO_TIMEOUT_MS / 1000} s")) }
+                    catch (e: EngineException) { Result.failure(e) }
+                    val info = r.getOrNull()
+                    if (info == null) {
+                        if (viaCell) Graph.policy.releaseCell()
+                        val out = (r.exceptionOrNull() as? EngineException)?.output ?: ""
+                        val kind = Errors.classify(out)
+                        DownloadLog.note(applicationContext, id, "video info failed after ${(System.currentTimeMillis() - t0) / 1000} s: $kind – ${Errors.detail(out)}")
+                        if ((kind == ErrorKind.NETWORK || kind == ErrorKind.TIMEOUT) && Graph.policy.allowed.value == null && !viaCell) {
+                            dao.setState(id, DlState.WAITING_NETWORK); continue
+                        }
+                        if (kind.retryable && settings.autoRetry && infoRetries < 2) { infoRetries++; delay(5_000L * infoRetries); continue }
+                        fail(item, kind, Errors.detail(out)); return Result.success()
+                    }
+                    DownloadLog.note(applicationContext, id, "video info ready in ${System.currentTimeMillis() - t0} ms (method ${info.mode}); selecting format")
+                    dao.update(item.copy(infoMode = info.mode, infoPath = info.infoPath))
+                    if (viaCell) Graph.policy.releaseCell()
+                    continue  // start the download with the method (and network) that just worked
+                }
                 DownloadLog.note(applicationContext, id, "attempt ${item.attempt + 1}, quality ${item.quality} ${item.format}, method $method, network ${net.transport}")
                 if (settings.background) foreground(item)
 
                 val outcome = try { runOnce(item, net, settings.speedLimitKb, watchAllowed = !viaCell) } finally { if (viaCell) Graph.policy.releaseCell() }
+                if (storageFull) {
+                    DownloadLog.note(applicationContext, id, "stopped: the phone is running out of space (${freeBytes() / 1048576} MB free)")
+                    Graph.engine.deleteWork(id)
+                    fail(item, ErrorKind.STORAGE, ""); return Result.success()
+                }
                 when (val o = outcome) {
                     is Outcome.Done -> { finish(item, o.r); return Result.success() }
                     is Outcome.Stopped -> return Result.success()  // paused/cancelled by the user
@@ -213,6 +255,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val speed = pl.speedBps ?: 0
         val etaS = pl.etaSec ?: eta
         val total = pl.totalBytes ?: 0
+        // Stop before the phone fills up: what is left to download must fit, with a small margin.
+        if (!processing && total > 0 && !storageFull) {
+            val left = (total * (1f - frac)).toLong()
+            if (freeBytes() < left + 5_000_000L) { storageFull = true; Graph.engine.stop(item.id); return }
+        }
         progressScope.launch {
             dao.progress(item.id, frac, speed, etaS, total, state)
             if (now - lastNotif > 1000 || processing) {
@@ -234,6 +281,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
         val ext = r.main.name.substringAfterLast('.', "mp4")
         val label = if (item.quality.toIntOrNull() != null && r.height > 0) " ${r.height}p" else ""
+        DownloadLog.note(applicationContext, item.id, "saving file")
         val published = withContext(Dispatchers.IO) {
             Graph.publisher.publish(r.main, "$title$label.$ext", s.location, s.customTreeUri)
         }
@@ -286,6 +334,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     companion object {
         private const val CELL_ATTEMPTS = 8
+        private const val MIN_FREE = 30_000_000L
+        private const val INFO_TIMEOUT_MS = 150_000L
         const val KEY_ID = "id"
         const val TAG = "VFWorker"
         const val MAX_ATTEMPTS = 4

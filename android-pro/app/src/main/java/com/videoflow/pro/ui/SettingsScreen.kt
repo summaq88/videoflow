@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -166,6 +167,7 @@ fun SettingsScreen(vm: MainViewModel, onAccounts: () -> Unit) {
                             Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                         }
                     }
+                    Choice(stringResource(R.string.diag_log), stringResource(R.string.diag_log_sub), tag = "diagLog") { dialog = "diag" }
                     Choice(stringResource(R.string.version), "VideoFlow Pro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { }
                 }
                 Text(stringResource(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp, 4.dp, 8.dp, 28.dp))
@@ -196,6 +198,32 @@ fun SettingsScreen(vm: MainViewModel, onAccounts: () -> Unit) {
             }
         }
         "history" -> Confirm(stringResource(R.string.clear_history), stringResource(R.string.clear_history_text), { dialog = null }) { scope.launch { Graph.repo.clearHistory() } }
+        "diag" -> {
+            var text by remember { mutableStateOf("") }
+            androidx.compose.runtime.LaunchedEffect(Unit) { text = withContext(Dispatchers.IO) { com.videoflow.pro.work.DiagLog.read(ctx) } }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.diag_log)) },
+                text = {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(text.takeLast(12_000), style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState(Int.MAX_VALUE)).testTag("diagText"))
+                    }
+                },
+                confirmButton = { TextButton(onClick = {
+                    ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("VideoFlow diagnostic log", text))
+                    Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
+                    dialog = null
+                }, modifier = Modifier.testTag("diagCopy")) { Text(stringResource(R.string.copy)) } },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = { com.videoflow.pro.work.DiagLog.clear(); dialog = null }) { Text(stringResource(R.string.clear)) }
+                        TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.close)) }
+                    }
+                },
+            )
+        }
     }
 }
 

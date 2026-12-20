@@ -192,6 +192,14 @@ class YoutubeMethodsTest {
     }
 }
 
+class DiagLogTest {
+    @Test fun secretsRemoved() {
+        val r = com.videoflow.pro.work.DiagLog.redact("proxy http://v4c:Xy9_abc@127.0.0.1:4242 Cookie: SID=abc; sessionid=123&x=1 Authorization: Bearer eyJhbGci.x.y token=zzz")
+        assertFalse(r, r.contains("Xy9_abc")); assertFalse(r, r.contains("eyJhbGci")); assertFalse(r, r.contains("123")); assertFalse(r, r.contains("zzz"))
+        assertTrue(r, r.contains("127.0.0.1"))
+    }
+}
+
 class HappyEyeballsTest {
     private val v4a = java.net.InetAddress.getByAddress("h", byteArrayOf(10, 0, 0, 1))
     private val v4b = java.net.InetAddress.getByAddress("h", byteArrayOf(10, 0, 0, 2))

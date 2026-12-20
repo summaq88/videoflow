@@ -149,7 +149,7 @@ class LocalProxy(private val policy: NetworkPolicy) {
                 sock
             }, close = { try { it.close() } catch (_: Exception) { } })
             val ms = System.currentTimeMillis() - t0
-            if (ms > 1500) Log.i(TAG, "slow connect $host ${ms} ms via ${s?.inetAddress}")
+            if (ms > 1500) { Log.i(TAG, "slow connect $host ${ms} ms via ${s?.inetAddress}"); com.videoflow.pro.work.DiagLog.log("net", "slow connect $host ${ms} ms") }
             if (s == null) Log.d(TAG, "connect $host failed (${all.size} addresses)")
             s
         } catch (e: Exception) { Log.d(TAG, "dns $host: ${e.message}"); null }

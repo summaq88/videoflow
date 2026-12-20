@@ -41,6 +41,7 @@ if [ "$KIND" = "phone" ]; then
   run_inst com.videoflow.pro.E2ETest 2400
   run_inst com.videoflow.pro.PlatformTest 3000
   run_inst com.videoflow.pro.UiTest 2400
+  run_inst com.videoflow.pro.ReliabilityTest 2400
   run_inst "com.videoflow.pro.ExtraTest#x01_accountsEncryptedWithKeystore" 300
   run_inst "com.videoflow.pro.ExtraTest#x02_renameAndDelete" 400
   run_inst "com.videoflow.pro.ExtraTest#x03_moviesLocation" 400
@@ -140,6 +141,13 @@ PY
   else
     echo "FAIL reboot_restores_queue: download did not start" >> "$RES"
   fi
+elif [ "$KIND" = "android10" ]; then
+  # Android 10 (API 29), the oldest supported version: core downloads, YouTube, network modes, offline playback.
+  run_inst com.videoflow.pro.E2ETest 2400
+  run_inst "com.videoflow.pro.PlatformTest#p01_youtube" 600
+  run_inst "com.videoflow.pro.PlatformTest#p12_youtube1080Analyzed" 900
+  run_inst "com.videoflow.pro.ReliabilityTest#q1_youtubeStepsThenOfflinePlayback" 900
+  run_inst "com.videoflow.pro.UiTest#u7_youtubeThroughUi" 900
 else
   run_inst com.videoflow.pro.UiTest 2400
   run_inst "com.videoflow.pro.E2ETest#t02_directDownloadAndPlayback" 600

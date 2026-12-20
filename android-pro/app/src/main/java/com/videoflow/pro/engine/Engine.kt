@@ -250,10 +250,14 @@ class Engine(
     /** Recently analyzed links open instantly (20 minutes). */
     fun cached(url: String): VideoInfo? = infoCache[url]?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second
 
-    suspend fun analyze(url: String, platform: Platform): VideoInfo {
-        cached(url)?.let { return it }
-        val r = if (platform != Platform.YOUTUBE) info(url, platform, "def@4", 75) else analyzeYoutube(url)
-        infoCache[url] = System.currentTimeMillis() to r
+    suspend fun analyze(url: String, platform: Platform, overMobile: Boolean = false): VideoInfo {
+        val key = if (overMobile) "$url|mobile" else url
+        infoCache[key]?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second?.let { return it }
+        val t0 = System.currentTimeMillis()
+        val r = if (platform != Platform.YOUTUBE) info(url, platform, "def@4", 75)
+            else analyzeYoutube(url, if (overMobile && !policy.autoCellFallback) CELL_ORDER else null)
+        com.videoflow.pro.work.DiagLog.log("info", "${platform.name} video info read in ${System.currentTimeMillis() - t0} ms (method ${r.mode}, ${r.heights.size} qualities)")
+        infoCache[key] = System.currentTimeMillis() to r
         return r
     }
 
@@ -261,10 +265,10 @@ class Engine(
      * YouTube: methods run two at a time in parallel and the first to succeed wins (the other is stopped), so a slow
      * or blocked method no longer costs its whole timeout. After a bot check the engine updates once and starts over.
      */
-    private suspend fun analyzeYoutube(url: String): VideoInfo {
+    private suspend fun analyzeYoutube(url: String, order: List<String>? = null): VideoInfo {
         var last: EngineException? = null
         var updated = false
-        var stages = youtubeMethods().chunked(2)
+        var stages = (order ?: youtubeMethods()).chunked(2)
         var i = 0
         while (i < stages.size) {
             var stage = stages[i]
@@ -282,12 +286,15 @@ class Engine(
             val errs = res.second
             last = errs.lastOrNull() ?: last
             val kinds = errs.map { com.videoflow.pro.core.Errors.classify(it.output) }
-            errs.forEachIndexed { k, e -> Log.i(TAG, "YouTube ${stage.getOrNull(k)} failed: ${kinds[k]} ${com.videoflow.pro.core.Errors.detail(e.output)}") }
+            errs.forEachIndexed { k, e ->
+                Log.i(TAG, "YouTube ${stage.getOrNull(k)} failed: ${kinds[k]} ${com.videoflow.pro.core.Errors.detail(e.output)}")
+                com.videoflow.pro.work.DiagLog.log("youtube", "method ${stage.getOrNull(k)} failed: ${kinds[k]} – ${com.videoflow.pro.core.Errors.detail(e.output)}")
+            }
             // A real answer about the video (private, removed, age limit…) – no other method will change it.
             kinds.firstOrNull { !isMethodProblem(it) }?.let { k -> throw errs[kinds.indexOf(k)] }
             if (com.videoflow.pro.core.ErrorKind.BOT_CHECK in kinds && !updated) {
                 updated = true
-                if (updateAfterBlock()) { stages = youtubeMethods().chunked(2); i = 0; continue }
+                if (updateAfterBlock()) { stages = (order ?: youtubeMethods()).chunked(2); i = 0; continue }
             }
             i++
         }

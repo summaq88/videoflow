@@ -91,8 +91,13 @@ jobs:
         include:
           - kind: phone
             profile: pixel_6
+            api: 34
           - kind: tablet
             profile: pixel_tablet
+            api: 34
+          - kind: android10
+            profile: pixel_3a
+            api: 29
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -104,10 +109,10 @@ jobs:
           mkdir -p apks && cp build-out/apks/app-debug.apk build-out/apks/app-debug-androidTest.apk apks/
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Run on Android 14 emulator (${{ matrix.kind }})
+      - name: Run on Android emulator API ${{ matrix.api }} (${{ matrix.kind }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}

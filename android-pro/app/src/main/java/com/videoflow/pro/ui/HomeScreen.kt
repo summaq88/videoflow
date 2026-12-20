@@ -233,16 +233,31 @@ fun statusLine(item: DownloadItem): String {
     val step = live[item.id]
     val base = statusLine0(item)
     // At 0 % show what is happening (connecting, trying another method…) instead of a bare "0%".
-    return if (item.state == DlState.DOWNLOADING && item.progress <= 0f && step != null) base + " · " + stepText(step) else base
+    return when {
+        item.state == DlState.DOWNLOADING && item.progress <= 0f && step != null -> base + " · " + stepText(step)
+        item.state == DlState.PROCESSING && step != null -> processingText(step)
+        else -> base
+    }
 }
 
+/** The real step a download is at before bytes arrive (from VideoFlow's own notes and yt-dlp's output). */
 @Composable
 private fun stepText(line: String): String = when {
+    line.startsWith("[VideoFlow] reading video info") -> stringResource(R.string.step_reading)
+    line.startsWith("[VideoFlow] video info ready") -> stringResource(R.string.step_selecting)
     line.contains("failed") && line.startsWith("[VideoFlow]") -> stringResource(R.string.step_other_method)
     line.contains("Retrying") || line.contains("Got error") -> stringResource(R.string.step_retrying)
     line.startsWith("[VideoFlow] attempt") -> stringResource(R.string.step_connecting)
+    line.contains("Downloading") && line.contains("format(s)") -> stringResource(R.string.step_selecting)
     line.contains("Destination") || line.startsWith("[info]") -> stringResource(R.string.step_starting)
     else -> stringResource(R.string.step_reading)
+}
+
+@Composable
+private fun processingText(line: String): String = when {
+    line.startsWith("[VideoFlow] saving") -> stringResource(R.string.step_saving)
+    line.startsWith("[Merger]") || line.contains("Merging") -> stringResource(R.string.step_merging)
+    else -> stringResource(R.string.st_processing)
 }
 
 @Composable
@@ -253,6 +268,7 @@ private fun statusLine0(item: DownloadItem): String = when (item.state) {
     DlState.PAUSED -> stringResource(R.string.st_paused) + " · " + (item.progress * 100).toInt() + "%"
     DlState.DOWNLOADING -> buildList {
         add("${(item.progress * 100).toInt()}%")
+        if (item.totalBytes > 0) add(stringResource(R.string.of_fmt, Progress.humanBytes((item.totalBytes * item.progress).toLong()).ifEmpty { "0 B" }, Progress.humanBytes(item.totalBytes)))
         if (item.speedBps > 0) add(Progress.humanBytes(item.speedBps) + "/s")
         if (item.etaSec >= 0) add(stringResource(R.string.left_fmt, Progress.humanDuration(item.etaSec)))
     }.let { com.videoflow.pro.core.bidiJoin(it) }

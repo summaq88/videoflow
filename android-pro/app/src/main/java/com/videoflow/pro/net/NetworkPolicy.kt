@@ -158,6 +158,7 @@ class NetworkPolicy(context: Context) {
         }
         if (_allowed.value != choice) {
             Log.i(TAG, "mode=$mode allowed=${choice?.transport} roaming=${choice?.roaming}")
+            com.videoflow.pro.work.DiagLog.log("net", "mode=$mode usable network=${choice?.transport ?: "none"} roaming=${choice?.roaming ?: false}")
             _allowed.value = choice
         }
     }

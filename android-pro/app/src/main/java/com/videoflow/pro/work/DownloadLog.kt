@@ -22,7 +22,10 @@ object DownloadLog {
             _live.value = _live.value + (id to l.take(140))
     }
 
-    fun note(ctx: Context, id: String, text: String) = line(ctx, id, "[VideoFlow] $text")
+    fun note(ctx: Context, id: String, text: String) {
+        line(ctx, id, "[VideoFlow] $text")
+        DiagLog.log("dl " + id.take(8), text)
+    }
 
     fun clearLive(id: String) { _live.value = _live.value - id }
 

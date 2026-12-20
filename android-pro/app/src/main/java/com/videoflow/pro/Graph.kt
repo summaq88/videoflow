@@ -19,7 +19,10 @@ object Graph {
     lateinit var app: Context
         private set
 
-    fun init(context: Context) { if (!::app.isInitialized) app = context.applicationContext }
+    fun init(context: Context) { if (!::app.isInitialized) { app = context.applicationContext; com.videoflow.pro.work.DiagLog.init(app) } }
+
+    /** Tests only: pretend the phone has this much free space (simulates a full phone without filling the emulator). */
+    @Volatile var freeSpaceOverride: Long? = null
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings by lazy { SettingsRepo(app) }
