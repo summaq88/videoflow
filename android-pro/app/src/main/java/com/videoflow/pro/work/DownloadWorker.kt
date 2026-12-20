@@ -134,9 +134,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     DownloadLog.note(applicationContext, id, "reading video info")
                     val t0 = System.currentTimeMillis()
                     val r = try {
-                        Result.success(kotlinx.coroutines.withTimeout(INFO_TIMEOUT_MS) { Graph.engine.analyze(item.url, Platform.YOUTUBE, overMobile = viaCell) })
-                    } catch (e: kotlinx.coroutines.TimeoutCancellationException) { Result.failure(EngineException("ERROR: reading video info timed out after ${INFO_TIMEOUT_MS / 1000} s")) }
-                    catch (e: EngineException) { Result.failure(e) }
+                        kotlin.Result.success(kotlinx.coroutines.withTimeout(INFO_TIMEOUT_MS) { Graph.engine.analyze(item.url, Platform.YOUTUBE, overMobile = viaCell) })
+                    } catch (e: kotlinx.coroutines.TimeoutCancellationException) { kotlin.Result.failure(EngineException("ERROR: reading video info timed out after ${INFO_TIMEOUT_MS / 1000} s")) }
+                    catch (e: EngineException) { kotlin.Result.failure(e) }
                     val info = r.getOrNull()
                     if (info == null) {
                         if (viaCell) Graph.policy.releaseCell()
