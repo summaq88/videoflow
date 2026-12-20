@@ -89,7 +89,7 @@ class DownloadRepository(private val context: Context) {
         return null
     }
 
-    suspend fun enqueue(url: String, platform: Platform, choice: Choice, info: VideoInfo?, force: Boolean = false): EnqueueResult {
+    suspend fun enqueue(url: String, platform: Platform, choice: Choice, info: VideoInfo?, force: Boolean = false, modeOverride: String? = null): EnqueueResult {
         val s = Graph.settings.get()
         findDuplicate(url, choice)?.let {
             if (it is EnqueueResult.AlreadyActive) return it
@@ -100,7 +100,7 @@ class DownloadRepository(private val context: Context) {
             title = info?.title ?: url, uploader = info?.uploader, durationSec = info?.durationSec,
             thumbnailUrl = info?.thumbnail, format = choice.format, quality = choice.quality,
             subtitles = s.subtitles && !choice.isAudio, state = DlState.QUEUED,
-            infoMode = info?.mode ?: "asl@4", infoPath = info?.infoPath, videoId = info?.id,
+            infoMode = modeOverride ?: info?.mode ?: "asl@4", infoPath = if (modeOverride != null) null else info?.infoPath, videoId = info?.id,
             totalBytes = info?.approxBytes ?: 0,
         )
         dao.insert(item)
@@ -131,6 +131,15 @@ class DownloadRepository(private val context: Context) {
         val it = dao.get(id) ?: return
         if (it.state != DlState.FAILED) return
         dao.update(it.copy(state = DlState.QUEUED, error = null, errorDetail = null, attempt = 0, progress = 0f))
+        schedule(id)
+    }
+
+    /** Retries a download over mobile data (asked for by the user after YouTube blocked their Wi-Fi). */
+    suspend fun retryOverMobile(id: String) {
+        val it = dao.get(id) ?: return
+        if (it.state != DlState.FAILED) return
+        dao.update(it.copy(state = DlState.QUEUED, error = null, errorDetail = null, attempt = 0, progress = 0f, infoMode = "asl@4c", infoPath = null))
+        com.videoflow.pro.work.DownloadLog.note(context, id, "user chose: download over mobile data")
         schedule(id)
     }
 

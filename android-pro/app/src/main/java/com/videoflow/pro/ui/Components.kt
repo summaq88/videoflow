@@ -159,6 +159,7 @@ fun errorText(kind: ErrorKind, platform: Platform?): String = when (kind) {
     ErrorKind.STORAGE -> stringResource(R.string.e_storage)
     ErrorKind.ENGINE -> stringResource(R.string.e_engine)
     ErrorKind.TIMEOUT -> stringResource(R.string.e_timeout)
+    ErrorKind.NO_MOBILE_DATA -> stringResource(R.string.e_no_mobile)
     ErrorKind.UNKNOWN -> stringResource(R.string.e_unknown)
 }
 

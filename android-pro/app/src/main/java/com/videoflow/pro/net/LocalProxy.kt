@@ -24,8 +24,10 @@ class LocalProxy(private val policy: NetworkPolicy) {
     /** The proxy user name picks the address family: "v4" = IPv4 first, "v6" = IPv6 first (other family as fallback). */
     enum class Family(val user: String) { V4("v4"), V6("v6") }
     private val pass = ByteArray(18).also { SecureRandom().nextBytes(it) }.let { Base64.encodeToString(it, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING) }
-    private fun authFor(f: Family) = "Basic " + Base64.encodeToString("${f.user}:$pass".toByteArray(), Base64.NO_WRAP)
-    private val auths = Family.entries.associateBy { authFor(it) }
+    /** A route: address family plus whether it goes over mobile data ("c") instead of the allowed network. */
+    private data class Route(val family: Family, val cell: Boolean) { val user get() = family.user + if (cell) "c" else "" }
+    private fun authFor(r: Route) = "Basic " + Base64.encodeToString("${r.user}:$pass".toByteArray(), Base64.NO_WRAP)
+    private val auths = Family.entries.flatMap { listOf(Route(it, false), Route(it, true)) }.associateBy { authFor(it) }
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "vf-proxy").apply { isDaemon = true } }
 
@@ -35,9 +37,9 @@ class LocalProxy(private val policy: NetworkPolicy) {
     val refused = AtomicLong(0)
 
     @Synchronized
-    fun url(family: Family = Family.V4): String {
+    fun url(family: Family = Family.V4, cell: Boolean = false): String {
         val s = server ?: start()
-        return "http://${family.user}:$pass@127.0.0.1:${s.localPort}"
+        return "http://${Route(family, cell).user}:$pass@127.0.0.1:${s.localPort}"
     }
 
     @Synchronized
@@ -83,14 +85,16 @@ class LocalProxy(private val policy: NetworkPolicy) {
                 val reqLine = head.first()
                 val headers = head.drop(1)
                 val auth = headers.firstOrNull { it.startsWith("Proxy-Authorization:", true) }?.substringAfter(':')?.trim()
-                val family = auths[auth]
-                if (family == null) {
+                val route = auths[auth]
+                if (route == null) {
                     cout.write("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"vf\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                 }
                 val parts = reqLine.split(' ')
                 if (parts.size < 3) return
                 val method = parts[0]
-                val allowed = policy.allowed.value ?: run { policy.recompute(); policy.allowed.value }
+                val family = route.family
+                val allowed = if (route.cell) (policy.cellNetwork() ?: run { policy.recompute(); policy.cellNetwork() })
+                    else policy.allowed.value ?: run { policy.recompute(); policy.allowed.value }
                 if (allowed == null) {
                     refused.incrementAndGet()
                     cout.write("HTTP/1.1 503 Service Unavailable\r\nX-VideoFlow: no-allowed-network\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return

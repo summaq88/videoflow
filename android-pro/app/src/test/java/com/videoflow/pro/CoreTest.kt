@@ -180,6 +180,13 @@ class YoutubeMethodsTest {
         assertEquals("def@4", Engine.nextMethod(o, "def@4", 0))
         assertEquals("asl@6", Engine.nextMethod(o, "def@4", 1))
         assertEquals("def@6", Engine.nextMethod(o, "def@4", 2))
+        // Wi-Fi and mobile data mode: the two best methods are retried over mobile data right after Wi-Fi.
+        val c = Engine.methodOrder(false, cell = true)
+        assertEquals(listOf("asl@4", "def@4", "asl@4c", "def@4c", "and@4", "vr@4", "tv@4", "and@4c"), c)
+        assertTrue(Engine.isCell("asl@4c")); assertFalse(Engine.isCell("asl@4")); assertFalse(Engine.isCell("tvc"))
+        assertEquals("asl@4c", Engine.normalizeMode("asl@4c"))
+        assertTrue(Engine.CELL_ORDER.all { Engine.isCell(it) })
+        assertEquals("def@4c", Engine.nextMethod(Engine.CELL_ORDER, "asl@4c", 1))
         assertTrue(Engine.isMethodProblem(ErrorKind.BOT_CHECK))
         assertFalse(Engine.isMethodProblem(ErrorKind.PRIVATE))
     }

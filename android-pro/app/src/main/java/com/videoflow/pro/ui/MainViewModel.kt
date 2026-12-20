@@ -105,7 +105,7 @@ class MainViewModel : ViewModel() {
                 }.onFailure { e ->
                     val out = (e as? EngineException)?.output ?: (e.message ?: "")
                     val kind = Errors.classify(out).let { if (it == ErrorKind.UNKNOWN && out.contains("engine:")) ErrorKind.ENGINE else it }
-                    _state.value = _state.value.copy(sheet = false, detailsLoading = false, info = null, error = HomeError(kind, null, platform, Errors.detail(out)))
+                    _state.value = _state.value.copy(sheet = false, detailsLoading = false, info = null, error = HomeError(kind, null, platform, Errors.detail(out), url = url))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -155,12 +155,12 @@ class MainViewModel : ViewModel() {
     }
 
     /** Offline / no allowed network: add the link to the queue; it starts when the connection returns. */
-    fun queueWithoutInfo(url: String) {
+    fun queueWithoutInfo(url: String, overMobile: Boolean = false) {
         viewModelScope.launch {
             val p = Links.parse(url) as? LinkResult.Ok ?: return@launch
             val s = Graph.settings.get()
             val choice = if (s.quality == "audio" || s.format in Formats.AUDIO_FORMATS) Choice(if (s.format in Formats.AUDIO_FORMATS) s.format else "mp3", "audio") else Choice(s.format, s.quality)
-            when (val r = Graph.repo.enqueue(p.url, p.platform, choice, null)) {
+            when (val r = Graph.repo.enqueue(p.url, p.platform, choice, null, force = overMobile, modeOverride = if (overMobile) "asl@4c" else null)) {
                 is EnqueueResult.Added -> { _state.value = HomeState(); _events.emit(UiEvent.Added(r.item.title)) }
                 else -> _events.emit(UiEvent.Message(com.videoflow.pro.R.string.already_downloading))
             }
@@ -171,6 +171,7 @@ class MainViewModel : ViewModel() {
     fun resume(id: String) = viewModelScope.launch { Graph.repo.resume(id) }
     fun cancel(id: String) = viewModelScope.launch { Graph.repo.cancel(id) }
     fun retry(id: String) = viewModelScope.launch { Graph.repo.retry(id) }
+    fun retryOverMobile(id: String) = viewModelScope.launch { Graph.repo.retryOverMobile(id) }
     fun remove(id: String, deleteFile: Boolean) = viewModelScope.launch { Graph.repo.remove(id, deleteFile) }
     fun rename(id: String, name: String, done: (Boolean) -> Unit) = viewModelScope.launch { done(Graph.repo.rename(id, name)) }
     fun updateSettings(f: (AppSettings) -> AppSettings) = viewModelScope.launch { Graph.settings.update(f) }

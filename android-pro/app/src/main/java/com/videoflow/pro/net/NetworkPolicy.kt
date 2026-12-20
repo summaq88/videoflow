@@ -60,8 +60,24 @@ class NetworkPolicy(context: Context) {
     fun configure(newMode: NetMode, roaming: Boolean) {
         val changed = newMode != mode || roaming != allowRoaming
         mode = newMode; allowRoaming = roaming
-        // Keep mobile data up while Wi-Fi is connected, only when the user chose mobile data only.
-        if (newMode == NetMode.MOBILE_ONLY && cellRequest == null) {
+        syncCellRequest()
+        if (changed) Log.i(TAG, "settings changed")
+        recompute()
+    }
+
+    // ---- Mobile data alongside Wi-Fi -------------------------------------------------------------------------
+    // YouTube's "confirm you're not a bot" block is tied to the public address of a connection. Mobile data has a
+    // different address, so VideoFlow can bring mobile data up next to a blocked Wi-Fi (Android keeps both alive
+    // while the request is held) – automatically in "Wi-Fi and mobile data" mode, or when the user taps
+    // "Use mobile data" on a failed download.
+    private var cellUsers = 0
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val dropCell = Runnable { synchronized(this) { syncCellRequest() } }
+
+    @Synchronized private fun syncCellRequest() {
+        val need = mode == NetMode.MOBILE_ONLY || cellUsers > 0
+        if (need && cellRequest == null) {
+            main.removeCallbacks(dropCell)
             val cb = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) { recompute() }
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { nets[network] = caps; recompute() }
@@ -71,13 +87,38 @@ class NetworkPolicy(context: Context) {
                 .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
             try { cm.requestNetwork(req, cb); cellRequest = cb } catch (e: Exception) { Log.w(TAG, "requestNetwork", e) }
-        } else if (newMode != NetMode.MOBILE_ONLY && cellRequest != null) {
+        } else if (!need && cellRequest != null) {
             try { cm.unregisterNetworkCallback(cellRequest!!) } catch (_: Exception) { }
             cellRequest = null
         }
-        if (changed) Log.i(TAG, "settings changed")
-        recompute()
     }
+
+    /** Keeps mobile data up for a request that must use it. Pair with [releaseCell]. */
+    @Synchronized fun acquireCell() { cellUsers++; main.removeCallbacks(dropCell); syncCellRequest() }
+
+    /** Lets mobile data go 90 s after the last user (so analysis and the download that follows share one address). */
+    @Synchronized fun releaseCell() {
+        cellUsers = (cellUsers - 1).coerceAtLeast(0)
+        if (cellUsers == 0) { main.removeCallbacks(dropCell); main.postDelayed(dropCell, 90_000) }
+    }
+
+    /** The usable mobile network now (roaming only if allowed), whatever the network mode. */
+    fun cellNetwork(): AllowedNetwork? = nets.entries.filter { usable(it.value) && transportOf(it.value) == Transport.CELLULAR }
+        .map { AllowedNetwork(it.key, Transport.CELLULAR, !it.value.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)) }
+        .firstOrNull { allowRoaming || !it.roaming }
+
+    suspend fun awaitCell(timeoutMs: Long): AllowedNetwork? {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            recompute()
+            cellNetwork()?.let { return it }
+            if (System.currentTimeMillis() > end) return null
+            kotlinx.coroutines.delay(250)
+        }
+    }
+
+    /** Automatic switch to mobile data when Wi-Fi is blocked: only in "Wi-Fi and mobile data" mode. */
+    val autoCellFallback get() = mode == NetMode.ANY
 
     val currentMode get() = mode
 
@@ -96,6 +137,10 @@ class NetworkPolicy(context: Context) {
         for (n in nets.keys.toList()) {
             val c = try { cm.getNetworkCapabilities(n) } catch (_: Exception) { null }
             if (c == null) nets.remove(n) else nets[n] = c
+        }
+        if (cellRequest != null) {
+            // A requested mobile network may not be in the list yet.
+            try { cm.allNetworks.forEach { n -> if (!nets.containsKey(n)) cm.getNetworkCapabilities(n)?.let { nets[n] = it } } } catch (_: Exception) { }
         }
         val choice: AllowedNetwork? = when (mode) {
             NetMode.WIFI_ONLY -> nets.entries.filter { usable(it.value) && transportOf(it.value) == Transport.WIFI }

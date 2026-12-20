@@ -119,8 +119,8 @@ class Engine(
      */
     private fun common(req: YoutubeDLRequest, mode: String, platform: Platform, cookieFile: File?) {
         val m = normalizeMode(mode)
-        val family = if (platform == Platform.YOUTUBE && m.endsWith("@6")) LocalProxy.Family.V6 else LocalProxy.Family.V4
-        req.addOption("--proxy", proxy.url(family))
+        val family = if (platform == Platform.YOUTUBE && m.contains("@6")) LocalProxy.Family.V6 else LocalProxy.Family.V4
+        req.addOption("--proxy", proxy.url(family, cell = isCell(m)))
         req.addOption("--cache-dir", File(context.cacheDir, "yt-dlp").absolutePath)
         req.addOption("--socket-timeout", "15")
         req.addOption("--no-playlist")
@@ -151,7 +151,15 @@ class Engine(
     } catch (_: Exception) { false }
 
     /** YouTube methods in the order they are tried. */
-    fun youtubeMethods(): List<String> = methodOrder(hasIpv6())
+    fun youtubeMethods(): List<String> = methodOrder(hasIpv6(), cell = policy.autoCellFallback)
+
+    /** The method a download attempt uses. A download the user moved to mobile data stays on mobile data. */
+    fun downloadMethod(platform: Platform, infoMode: String, attempt: Int): String {
+        if (platform != Platform.YOUTUBE) return "def@4"
+        val start = normalizeMode(infoMode)
+        val order = if (isCell(start) && !policy.autoCellFallback) CELL_ORDER else youtubeMethods()
+        return nextMethod(order, start, attempt)
+    }
 
     /** Updates yt-dlp after a YouTube block, at most once every 2 hours. */
     suspend fun updateAfterBlock(): Boolean {
@@ -259,12 +267,22 @@ class Engine(
         var stages = youtubeMethods().chunked(2)
         var i = 0
         while (i < stages.size) {
-            val res = race(url, stages[i])
+            var stage = stages[i]
+            val cellHeld = stage.any { isCell(it) }
+            if (cellHeld) {
+                policy.acquireCell()
+                if (policy.awaitCell(10_000) == null) {
+                    Log.i(TAG, "mobile data not available – skipping ${stage.filter { isCell(it) }}")
+                    stage = stage.filterNot { isCell(it) }
+                }
+            }
+            if (stage.isEmpty()) { if (cellHeld) policy.releaseCell(); i++; continue }
+            val res = try { race(url, stage) } finally { if (cellHeld) policy.releaseCell() }
             res.first?.let { return it }
             val errs = res.second
             last = errs.lastOrNull() ?: last
             val kinds = errs.map { com.videoflow.pro.core.Errors.classify(it.output) }
-            errs.forEachIndexed { k, e -> Log.i(TAG, "YouTube ${stages[i].getOrNull(k)} failed: ${kinds[k]} ${com.videoflow.pro.core.Errors.detail(e.output)}") }
+            errs.forEachIndexed { k, e -> Log.i(TAG, "YouTube ${stage.getOrNull(k)} failed: ${kinds[k]} ${com.videoflow.pro.core.Errors.detail(e.output)}") }
             // A real answer about the video (private, removed, age limit…) – no other method will change it.
             kinds.firstOrNull { !isMethodProblem(it) }?.let { k -> throw errs[kinds.indexOf(k)] }
             if (com.videoflow.pro.core.ErrorKind.BOT_CHECK in kinds && !updated) {
@@ -339,12 +357,12 @@ class Engine(
         val cookie = accounts.tempCookieFile(platform, id)
         try {
             val info = infoPath?.let { File(it) }
-            val reuse = attempt == 0 && info != null && info.exists() && System.currentTimeMillis() - info.lastModified() < 3 * 3600_000L
+            val reuse = attempt == 0 && info != null && isCell(normalizeMode(infoMode)) == isCell(downloadMethod(platform, infoMode, 0)) && info.exists() && System.currentTimeMillis() - info.lastModified() < 3 * 3600_000L
             val req = if (reuse) YoutubeDLRequest(emptyList<String>()) else YoutubeDLRequest(url)
             if (reuse) req.addOption("--load-info-json", info!!.absolutePath)
             req.addOption("-f", Formats.selector(choice, singleFile = attempt >= 2))
             Formats.containerOptions(choice).forEach { (k, v) -> if (v == null) req.addOption(k) else req.addOption(k, v) }
-            val mode = if (platform != Platform.YOUTUBE) "def@4" else nextMethod(youtubeMethods(), normalizeMode(infoMode), attempt)
+            val mode = downloadMethod(platform, infoMode, attempt)
             common(req, mode, platform, cookie)
             req.addOption("-o", dir.absolutePath + "/%(title).90B [%(id)s].%(ext)s")
             req.addOption("--windows-filenames")
@@ -430,7 +448,19 @@ class Engine(
             }
         }
 
-        fun methodOrder(ipv6: Boolean): List<String> {
+        /** "…@4c" / "…@6c": the method runs over mobile data instead of the allowed network. */
+        fun isCell(mode: String) = mode.endsWith("c") && mode.contains('@')
+
+        /** Methods for a download the user moved to mobile data. */
+        val CELL_ORDER = listOf("asl@4c", "def@4c", "asl@6c", "def@6c", "and@4c")
+
+        fun methodOrder(ipv6: Boolean, cell: Boolean = false): List<String> {
+            val base = baseOrder(ipv6)
+            // Wi-Fi and mobile data mode: if the two best methods are blocked on Wi-Fi, try them over mobile data next.
+            return if (!cell) base else base.take(2) + listOf("asl@4c", "def@4c") + base.drop(2) + "and@4c"
+        }
+
+        private fun baseOrder(ipv6: Boolean): List<String> {
             // Order from live checks (Dec 2026): android_sdkless / android / defaults download without JavaScript;
             // android_vr formats get HTTP 403; web/TV clients need a JS runtime that is too slow on phones.
             // "and" (android) only offers 360p, so it comes after the two that offer every quality.

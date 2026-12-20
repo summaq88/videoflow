@@ -148,6 +148,45 @@ class UiTest {
         }
     }
 
+    /**
+     * YouTube blocked the Wi-Fi ("confirm you're not a bot"): the failed card offers "Use mobile data", and tapping it
+     * downloads the video over the mobile network while Wi-Fi stays connected and the app stays in Wi-Fi only mode.
+     */
+    @Test fun u8_botBlockUseMobileData() {
+        runBlocking {
+            T.baseline(); Graph.engine.awaitReady()
+            T.settings { it.copy(netMode = com.videoflow.pro.data.NetMode.WIFI_ONLY, askBeforeDownload = false) }
+        }
+        setLang("en")
+        val id = java.util.UUID.randomUUID().toString()
+        runBlocking {
+            Graph.dao.insert(com.videoflow.pro.data.DownloadItem(id = id, url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ", platform = "YOUTUBE",
+                title = "Bot-check test", format = "mp4", quality = "360", state = DlState.FAILED, error = "BOT_CHECK", infoMode = "asl@4"))
+        }
+        val cell0 = Graph.proxy.cellularBytes.get()
+        ActivityScenario.launch<MainActivity>(Intent(T.ctx, MainActivity::class.java)).use {
+            waitTag("nav_downloads", 20_000)
+            compose.onNodeWithTag("nav_downloads").performClick()
+            waitTag("tab_FAILED", 10_000)
+            compose.onNodeWithTag("tab_FAILED").performClick()
+            waitTag("mobile_$id", 10_000)
+            shot("phone_bot_block_card")
+            compose.onNodeWithTag("mobile_$id").performClick()
+            val ok = waitDb(600_000) { Graph.dao.get(id)?.state.let { it == DlState.COMPLETED || it == DlState.FAILED } }
+            val d = runBlocking { Graph.dao.get(id) }
+            val cell = Graph.proxy.cellularBytes.get() - cell0
+            val wifiStillOn = Graph.policy.allowed.value?.transport == com.videoflow.pro.net.Transport.WIFI
+            if (!ok || d?.state != DlState.COMPLETED) {
+                T.report("bot_block_use_mobile_data", "FAIL", "${d?.state} ${d?.error} ${d?.errorDetail} | " + com.videoflow.pro.work.DownloadLog.read(T.ctx, id).takeLast(500))
+                throw AssertionError("mobile-data download did not finish")
+            }
+            T.report("bot_block_use_mobile_data", if (cell > 1_000_000) "PASS" else "FAIL",
+                "tapped Use mobile data → ${d.width}x${d.height} ${d.fileSize / 1048576} MB over mobile data (cellularBytes +${cell / 1048576} MB), Wi-Fi still connected=$wifiStillOn, mode stays Wi-Fi only")
+            assertTrue("download did not use mobile data (cellular bytes +$cell)", cell > 1_000_000)
+        }
+        runBlocking { T.settings { it.copy(netMode = com.videoflow.pro.data.NetMode.ANY) } }
+    }
+
     @Test fun u6_languageSwitchInApp() {
         runBlocking { T.baseline() }
         setLang("en")

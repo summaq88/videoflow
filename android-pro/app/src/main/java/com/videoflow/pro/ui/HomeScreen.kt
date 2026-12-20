@@ -65,6 +65,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.videoflow.pro.Graph
 import com.videoflow.pro.R
 import com.videoflow.pro.core.Choice
 import com.videoflow.pro.core.Formats
@@ -163,6 +164,7 @@ private fun ErrorCard(e: HomeError, vm: MainViewModel, onAccounts: () -> Unit) {
             LinkResult.Reason.LOCAL_ADDRESS -> R.string.l_local
             else -> R.string.l_not_link
         })
+        e.kind == com.videoflow.pro.core.ErrorKind.BOT_CHECK && Graph.policy.autoCellFallback -> stringResource(R.string.e_bot_mobile)
         e.kind != null -> errorText(e.kind, e.platform)
         else -> ""
     }
@@ -180,6 +182,8 @@ private fun ErrorCard(e: HomeError, vm: MainViewModel, onAccounts: () -> Unit) {
                 val canLogin = (e.kind == com.videoflow.pro.core.ErrorKind.LOGIN_REQUIRED || e.kind == com.videoflow.pro.core.ErrorKind.AGE_RESTRICTED ||
                     e.kind == com.videoflow.pro.core.ErrorKind.PRIVATE) && e.platform?.loginSite == true
                 if (canLogin) TextButton(onClick = onAccounts) { Text(stringResource(R.string.sign_in)) }
+                if (e.kind == com.videoflow.pro.core.ErrorKind.BOT_CHECK && e.url != null && !Graph.policy.autoCellFallback)
+                    TextButton(onClick = { vm.queueWithoutInfo(e.url, overMobile = true) }, modifier = Modifier.testTag("errorMobile")) { Text(stringResource(R.string.use_mobile_data)) }
                 if (e.kind == com.videoflow.pro.core.ErrorKind.NO_ALLOWED_NETWORK && e.url != null)
                     TextButton(onClick = { vm.queueWithoutInfo(e.url) }, modifier = Modifier.testTag("queueOffline")) { Text(stringResource(R.string.queue_for_later)) }
                 if (e.kind != null && e.kind.let { it.retryable || com.videoflow.pro.engine.Engine.isMethodProblem(it) })

@@ -4,7 +4,7 @@ package com.videoflow.pro.core
 enum class ErrorKind(val retryable: Boolean = false) {
     PRIVATE, MEMBERS_ONLY, LOGIN_REQUIRED, AGE_RESTRICTED, BOT_CHECK, DRM, LIVE, UNSUPPORTED, NOT_FOUND,
     RATE_LIMITED(true), GEO_BLOCKED, IP_BLOCKED, FORBIDDEN_403(true), NETWORK(true), NO_ALLOWED_NETWORK(true),
-    STORAGE, ENGINE, TIMEOUT(true), UNKNOWN
+    STORAGE, ENGINE, TIMEOUT(true), NO_MOBILE_DATA, UNKNOWN
 }
 
 object Errors {

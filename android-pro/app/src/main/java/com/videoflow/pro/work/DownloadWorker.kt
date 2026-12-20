@@ -95,7 +95,19 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 item = dao.get(id) ?: return Result.success()
                 if (!item.state.isActive) return Result.success()
 
-                val net = Graph.policy.awaitAllowed(45_000)
+                val method = Graph.engine.downloadMethod(Platform.of(item.platform), item.infoMode, item.attempt)
+                val viaCell = com.videoflow.pro.engine.Engine.isCell(method)
+                if (viaCell) Graph.policy.acquireCell()
+                val net = if (viaCell) Graph.policy.awaitCell(20_000) else Graph.policy.awaitAllowed(45_000)
+                if (net == null && viaCell) {
+                    Graph.policy.releaseCell()
+                    DownloadLog.note(applicationContext, id, "mobile data is not available")
+                    // Wi-Fi and mobile data mode: skip the mobile-data method and go on with the next one.
+                    if (Graph.policy.autoCellFallback && item.attempt + 1 < minOf(CELL_ATTEMPTS, Graph.engine.youtubeMethods().size)) {
+                        dao.update(item.copy(attempt = item.attempt + 1)); continue
+                    }
+                    fail(item, ErrorKind.NO_MOBILE_DATA, ""); return Result.success()
+                }
                 if (net == null) {
                     dao.setState(id, DlState.WAITING_NETWORK)
                     dao.get(id)?.let { Notifications.showProgress(applicationContext, it) }
@@ -105,10 +117,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 holdWifi(net)
                 dao.setState(id, DlState.DOWNLOADING)
                 item = dao.get(id) ?: return Result.success()
-                DownloadLog.note(applicationContext, id, "attempt ${item.attempt + 1}, quality ${item.quality} ${item.format}, network ${net.transport}")
+                DownloadLog.note(applicationContext, id, "attempt ${item.attempt + 1}, quality ${item.quality} ${item.format}, method $method, network ${net.transport}")
                 if (settings.background) foreground(item)
 
-                when (val o = runOnce(item, net, settings.speedLimitKb)) {
+                val outcome = try { runOnce(item, net, settings.speedLimitKb, watchAllowed = !viaCell) } finally { if (viaCell) Graph.policy.releaseCell() }
+                when (val o = outcome) {
                     is Outcome.Done -> { finish(item, o.r); return Result.success() }
                     is Outcome.Stopped -> return Result.success()  // paused/cancelled by the user
                     is Outcome.NetLost -> {
@@ -159,9 +172,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
-    private suspend fun runOnce(item: DownloadItem, net: AllowedNetwork, speedLimitKb: Int): Outcome = coroutineScope {
+    private suspend fun runOnce(item: DownloadItem, net: AllowedNetwork, speedLimitKb: Int, watchAllowed: Boolean): Outcome = coroutineScope {
         var netLost = false
         val watch = launch {
+            if (!watchAllowed) { kotlinx.coroutines.awaitCancellation() }
             // Stop yt-dlp the moment the allowed connection disappears (e.g. Wi-Fi off in Wi-Fi only mode).
             Graph.policy.allowed.first { it == null || it.network != net.network }
             netLost = true
@@ -271,6 +285,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private fun releaseWifi() { try { wifiLock?.release() } catch (_: Exception) { }; wifiLock = null }
 
     companion object {
+        private const val CELL_ATTEMPTS = 8
         const val KEY_ID = "id"
         const val TAG = "VFWorker"
         const val MAX_ATTEMPTS = 4

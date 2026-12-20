@@ -143,15 +143,24 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
                     }
                 }
             }
+            // YouTube blocked the connection's address: offer mobile data (a different address), unless it was already used.
+            val botBlock = item.state == DlState.FAILED && (item.error == ErrorKind.BOT_CHECK.name || item.error == ErrorKind.IP_BLOCKED.name || item.error == ErrorKind.FORBIDDEN_403.name) && platform == com.videoflow.pro.core.Platform.YOUTUBE
+            val triedMobile = com.videoflow.pro.engine.Engine.isCell(com.videoflow.pro.engine.Engine.normalizeMode(item.infoMode)) || com.videoflow.pro.Graph.policy.autoCellFallback
+            val offerMobile = botBlock && !triedMobile
+            val blockedOnMobile = botBlock && item.error == ErrorKind.BOT_CHECK.name && triedMobile
             if (item.state != DlState.COMPLETED) {
                 Spacer(Modifier.height(10.dp))
                 if (item.state != DlState.FAILED) ProgressBar(item)
                 Text(
-                    if (item.state == DlState.FAILED) errorText(ErrorKind.entries.firstOrNull { it.name == item.error } ?: ErrorKind.UNKNOWN, platform)
+                    if (item.state == DlState.FAILED) (if (blockedOnMobile) stringResource(R.string.e_bot_mobile) else errorText(ErrorKind.entries.firstOrNull { it.name == item.error } ?: ErrorKind.UNKNOWN, platform))
                     else statusLine(item),
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp),
                     color = if (item.state == DlState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (offerMobile)
+                    androidx.compose.material3.FilledTonalButton(onClick = { vm.retryOverMobile(item.id) }, modifier = Modifier.padding(top = 10.dp).fillMaxWidth().testTag("mobile_${item.id}")) {
+                        Text(stringResource(R.string.use_mobile_data))
+                    }
                 if (item.state == DlState.FAILED && item.error == ErrorKind.UNKNOWN.name && !item.errorDetail.isNullOrBlank())
                     Text(item.errorDetail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
             }

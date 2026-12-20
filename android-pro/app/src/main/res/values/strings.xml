@@ -43,7 +43,6 @@
     <string name="e_login_site">%1$s only shows this video to signed-in users. Sign in under Settings → Accounts, then try again.</string>
     <string name="e_age">This video is age-restricted and needs a sign-in this site doesn\'t support in VideoFlow.</string>
     <string name="e_age_site">This video is age-restricted. Sign in to %1$s under Settings → Accounts if your account may watch it.</string>
-    <string name="e_bot">YouTube blocked this request from your current network (\"confirm you\'re not a bot\"). VideoFlow tried every method and updated its engine. Try again in a few minutes, or switch between Wi-Fi and mobile data (Settings → Network → Wi-Fi and mobile data).</string>
     <string name="details">Details</string>
     <string name="e_drm">This video is DRM-protected (e.g. movies, paid courses). VideoFlow does not bypass DRM.</string>
     <string name="e_live">Live streams can\'t be downloaded while they are live. Try again after the stream ends.</string>
@@ -158,4 +157,8 @@
     <string name="step_starting">starting download…</string>
     <string name="step_retrying">retrying…</string>
     <string name="step_other_method">trying another method…</string>
+    <string name="e_bot">YouTube is blocking this Wi-Fi connection (\"confirm you\'re not a bot\"). The block is on your internet connection\'s address, not on VideoFlow, and every method was tried. Tap \"Use mobile data\" to download this video over your mobile data instead.</string>
+    <string name="e_bot_mobile">YouTube is blocking both your Wi-Fi and your mobile data right now (\"confirm you\'re not a bot\"). These blocks usually lift on their own; tap Retry in a while.</string>
+    <string name="e_no_mobile">Mobile data is not available. Turn on mobile data (and roaming if you are abroad and allowed it in Settings), then tap Retry.</string>
+    <string name="use_mobile_data">Use mobile data</string>
 </resources>
