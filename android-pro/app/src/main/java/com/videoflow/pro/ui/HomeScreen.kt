@@ -224,7 +224,25 @@ fun ProgressBar(item: DownloadItem) {
 }
 
 @Composable
-fun statusLine(item: DownloadItem): String = when (item.state) {
+fun statusLine(item: DownloadItem): String {
+    val live by com.videoflow.pro.work.DownloadLog.live.collectAsState()
+    val step = live[item.id]
+    val base = statusLine0(item)
+    // At 0 % show what is happening (connecting, trying another method…) instead of a bare "0%".
+    return if (item.state == DlState.DOWNLOADING && item.progress <= 0f && step != null) base + " · " + stepText(step) else base
+}
+
+@Composable
+private fun stepText(line: String): String = when {
+    line.contains("failed") && line.startsWith("[VideoFlow]") -> stringResource(R.string.step_other_method)
+    line.contains("Retrying") || line.contains("Got error") -> stringResource(R.string.step_retrying)
+    line.startsWith("[VideoFlow] attempt") -> stringResource(R.string.step_connecting)
+    line.contains("Destination") || line.startsWith("[info]") -> stringResource(R.string.step_starting)
+    else -> stringResource(R.string.step_reading)
+}
+
+@Composable
+private fun statusLine0(item: DownloadItem): String = when (item.state) {
     DlState.QUEUED -> stringResource(R.string.st_queued)
     DlState.WAITING_NETWORK -> stringResource(R.string.st_waiting_network)
     DlState.PROCESSING -> stringResource(R.string.st_processing)

@@ -151,4 +151,11 @@
     <string name="ch_failed">التنزيلات الفاشلة</string>
     <string name="n_done">اكتمل التنزيل</string>
     <string name="n_failed">فشل التنزيل</string>
+    <string name="log">السجل</string>
+    <string name="copy">نسخ</string>
+    <string name="step_connecting">جارٍ الاتصال…</string>
+    <string name="step_reading">جارٍ قراءة معلومات الفيديو…</string>
+    <string name="step_starting">بدء التنزيل…</string>
+    <string name="step_retrying">إعادة المحاولة…</string>
+    <string name="step_other_method">تجربة طريقة أخرى…</string>
 </resources>

@@ -123,6 +123,31 @@ class UiTest {
         }
     }
 
+    /** Real UI, YouTube link, Download pressed as soon as the sheet opens (default quality). */
+    @Test fun u7_youtubeThroughUi() {
+        runBlocking { T.baseline(); Graph.engine.awaitReady(); T.settings { it.copy(askBeforeDownload = true, speedLimitKb = 0, quality = "best", format = "mp4") } }
+        setLang("en")
+        val before = runBlocking { Graph.dao.all().map { it.id }.toSet() }
+        ActivityScenario.launch<MainActivity>(Intent(T.ctx, MainActivity::class.java)).use {
+            waitTag("downloadBtn", 20_000)
+            compose.onNodeWithTag("urlField").performTextReplacement("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+            val t0 = System.currentTimeMillis()
+            compose.onNodeWithTag("downloadBtn").performClick()
+            waitTag("sheetDownload", 60_000)
+            val tSheet = System.currentTimeMillis() - t0
+            shot("phone_youtube_sheet")
+            compose.onNodeWithTag("sheetDownload", useUnmergedTree = true).performClick()
+            assertTrue("no download created", waitDb(30_000) { Graph.dao.all().any { it.id !in before } })
+            val id = runBlocking { Graph.dao.all().first { it.id !in before }.id }
+            val moving = waitDb(120_000) { (Graph.dao.get(id)?.progress ?: 0f) > 0.02f || Graph.dao.get(id)?.state == DlState.COMPLETED }
+            shot("phone_youtube_progress")
+            assertTrue("stuck at 0%: " + com.videoflow.pro.work.DownloadLog.read(T.ctx, id).takeLast(600), moving)
+            assertTrue("did not finish", waitDb(600_000) { Graph.dao.get(id)?.state == DlState.COMPLETED })
+            val d = runBlocking { Graph.dao.get(id)!! }
+            T.report("ui_youtube_best", "PASS", "sheet after ${tSheet} ms; downloaded ${d.width}x${d.height} ${d.fileSize / 1048576} MB")
+        }
+    }
+
     @Test fun u6_languageSwitchInApp() {
         runBlocking { T.baseline() }
         setLang("en")

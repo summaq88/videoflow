@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,6 +113,7 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
     val ctx = LocalContext.current
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     val platform = Platform.of(item.platform)
     val audio = item.format == "mp3" || item.format == "m4a"
     Card(
@@ -165,10 +169,12 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
                         TextButton(onClick = { vm.resume(item.id) }, modifier = Modifier.testTag("resume_${item.id}")) { Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.resume)) }
                     }
                     DlState.FAILED -> {
+                        TextButton(onClick = { showLog = true }) { Text(stringResource(R.string.log)) }
                         TextButton(onClick = { vm.remove(item.id, false) }) { Text(stringResource(R.string.remove)) }
                         TextButton(onClick = { vm.retry(item.id) }) { Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.retry)) }
                     }
                     else -> {
+                        TextButton(onClick = { showLog = true }) { Text(stringResource(R.string.log)) }
                         TextButton(onClick = { vm.cancel(item.id) }, modifier = Modifier.testTag("cancel_${item.id}")) { Text(stringResource(R.string.cancel)) }
                         TextButton(onClick = { vm.pause(item.id) }, modifier = Modifier.testTag("pause_${item.id}")) { Icon(VfIcons.Pause, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.pause)) }
                     }
@@ -177,6 +183,25 @@ fun DownloadCard(item: DownloadItem, vm: MainViewModel, onPlay: (DownloadItem) -
         }
     }
 
+    if (showLog) {
+        val text = remember(showLog) { com.videoflow.pro.work.DownloadLog.read(ctx, item.id).ifBlank { "—" } }
+        AlertDialog(
+            onDismissRequest = { showLog = false },
+            title = { Text(stringResource(R.string.log)) },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(text.takeLast(6000), style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()))
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("VideoFlow log", "VideoFlow ${com.videoflow.pro.BuildConfig.VERSION_NAME}\n${item.url}\n\n$text"))
+                showLog = false
+            }) { Text(stringResource(R.string.copy)) } },
+            dismissButton = { TextButton(onClick = { showLog = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     if (renaming) {
         var name by remember { mutableStateOf((item.fileName ?: item.title).substringBeforeLast('.')) }
         AlertDialog(

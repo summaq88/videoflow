@@ -71,6 +71,37 @@ class PlatformTest {
         assertTrue("preview slower than 3 s: $rows", !slowPreview)
     }
 
+    /** The user's path: YouTube at the default "Best" quality, started from the quick preview (no full analysis yet). */
+    @Test fun p11_youtubeBestFromQuickPreview() = runBlocking {
+        T.baseline()
+        val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        val q = Graph.preview.quick(url, com.videoflow.pro.core.Platform.YOUTUBE)
+        val quick = com.videoflow.pro.engine.VideoInfo(url, com.videoflow.pro.core.Platform.YOUTUBE, "dQw4w9WgXcQ", q?.title ?: "x", q?.author, null, q?.thumbnail,
+            emptyList(), true, true, false, null, null, "asl@4", null)
+        val t0 = System.currentTimeMillis()
+        val id = (Graph.repo.enqueue(url, quick.platform, Choice("mp4", "best"), quick, force = true) as EnqueueResult.Added).item.id
+        val started = T.waitUntil(90_000) { (T.item(id)?.progress ?: 0f) > 0.02f || T.item(id)?.state == DlState.COMPLETED }
+        val tStart = (System.currentTimeMillis() - t0) / 1000
+        val done = T.waitState(id, 600_000, DlState.COMPLETED, DlState.FAILED)
+        val log = com.videoflow.pro.work.DownloadLog.read(T.ctx, id).lines().filter { it.startsWith("[VideoFlow]") || it.contains("ERROR") || it.contains("format(s)") }.takeLast(8).joinToString(" | ")
+        if (done?.state != DlState.COMPLETED) { T.report("youtube_best_quick", "FAIL", "progress started=$started after ${tStart}s; state=${done?.state} ${done?.error} ${done?.errorDetail} || $log"); throw AssertionError(log) }
+        val (size, dur) = T.verifyMedia(Uri.parse(done.fileUri), 1_000_000)
+        T.report("youtube_best_quick", "PASS", "progress after ${tStart}s, done in ${(System.currentTimeMillis() - t0) / 1000}s: ${done.width}x${done.height} ${size / 1048576} MB ${dur / 1000}s || $log")
+    }
+
+    @Test fun p12_youtube1080Analyzed() = runBlocking {
+        T.baseline()
+        val url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        val info = Graph.engine.analyze(url, com.videoflow.pro.core.Platform.YOUTUBE)
+        val t0 = System.currentTimeMillis()
+        val id = (Graph.repo.enqueue(url, info.platform, Choice("mp4", "1080"), info, force = true) as EnqueueResult.Added).item.id
+        val done = T.waitState(id, 600_000, DlState.COMPLETED, DlState.FAILED)
+        if (done?.state != DlState.COMPLETED) { T.report("youtube_1080", "FAIL", "${done?.state} ${done?.error} ${done?.errorDetail}"); throw AssertionError("1080 failed") }
+        val (size, _) = T.verifyMedia(Uri.parse(done.fileUri), 1_000_000)
+        T.report("youtube_1080", "PASS", "${done.width}x${done.height} ${size / 1048576} MB in ${(System.currentTimeMillis() - t0) / 1000}s (method ${info.mode})")
+        assertTrue("not 1080p: ${done.height}", done.height >= 1000 || done.width >= 1000)
+    }
+
     @Test fun p01_youtube() = check("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     @Test fun p02_youtubeShorts() = check("youtube_shorts", "https://www.youtube.com/shorts/dQw4w9WgXcQ", quality = "240")
     @Test fun p03_instagramReel() = check("instagram_reel", "https://www.instagram.com/reel/Chunk8-jurw/")

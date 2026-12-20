@@ -105,6 +105,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 holdWifi(net)
                 dao.setState(id, DlState.DOWNLOADING)
                 item = dao.get(id) ?: return Result.success()
+                DownloadLog.note(applicationContext, id, "attempt ${item.attempt + 1}, quality ${item.quality} ${item.format}, network ${net.transport}")
                 if (settings.background) foreground(item)
 
                 when (val o = runOnce(item, net, settings.speedLimitKb)) {
@@ -119,6 +120,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     }
                     is Outcome.Error -> {
                         val kind = Errors.classify(o.text)
+                        DownloadLog.note(applicationContext, id, "method ${item.attempt + 1} failed: $kind – ${Errors.detail(o.text)}")
+                        o.text.lines().filter { it.contains("ERROR") || it.contains("WARNING") }.takeLast(6).forEach { DownloadLog.line(applicationContext, id, it) }
                         Log.w(TAG, "$id attempt ${item.attempt} failed: $kind ${Errors.detail(o.text)}")
                         if ((kind == ErrorKind.NETWORK || kind == ErrorKind.TIMEOUT) && Graph.policy.allowed.value == null) {
                             dao.setState(id, DlState.WAITING_NETWORK); continue
@@ -185,6 +188,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     private fun onProgress(item: DownloadItem, p: Float, eta: Long, line: String) {
         val pl = Progress.parse(line)
+        if (pl.phase != ProgressLine.Phase.DOWNLOAD || line.contains("Destination")) DownloadLog.line(applicationContext, item.id, line)
         val now = System.currentTimeMillis()
         val processing = pl.phase == ProgressLine.Phase.PROCESSING
         if (!processing && pl.phase != ProgressLine.Phase.DOWNLOAD) return

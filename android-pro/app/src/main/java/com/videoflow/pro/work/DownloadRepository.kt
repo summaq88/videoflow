@@ -137,6 +137,7 @@ class DownloadRepository(private val context: Context) {
     /** Stops a download and removes it with its partial files. */
     suspend fun cancel(id: String) {
         dao.delete(id)
+        DownloadLog.delete(context, id)
         wm.cancelUniqueWork(workName(id))
         Graph.engine.stop(id)
         Notifications.cancel(context, id)

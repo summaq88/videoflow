@@ -167,6 +167,7 @@ class Engine(
         withContext(Dispatchers.IO) {
             suspendCancellableCoroutine { cont ->
                 val timedOut = AtomicBoolean(false)
+                val forbidden = AtomicBoolean(false)
                 val killer = if (timeoutSec != null || stallSec != null) java.util.concurrent.Executors.newSingleThreadScheduledExecutor() else null
                 val kill = { timedOut.set(true); try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }
                 if (timeoutSec != null) killer!!.schedule({ kill() }, timeoutSec, TimeUnit.SECONDS)
@@ -176,9 +177,18 @@ class Engine(
                 if (stallSec != null) killer!!.scheduleWithFixedDelay({
                     if (!finishing.get() && System.currentTimeMillis() - last.get() > stallSec * 1000) { Log.w(TAG, "$pid stalled ${stallSec}s – stopping"); kill() }
                 }, 15, 15, TimeUnit.SECONDS)
+                val bestPct = java.util.concurrent.atomic.AtomicReference(-1f)
                 val onLine: ((Float, Long, String) -> Unit)? = if (onLine0 == null && stallSec == null) null else { p, eta, line ->
-                    last.set(System.currentTimeMillis())
+                    // Only real progress counts: repeated "Retrying…" lines or a percentage that doesn't move do not.
+                    val isDownloadLine = line.startsWith("[download]")
+                    if (line.contains("Destination:")) { bestPct.set(-1f); finishing.set(false); last.set(System.currentTimeMillis()) } // next file (e.g. audio)
+                    if (!isDownloadLine && !line.contains("Retrying") && !line.contains("Got error")) last.set(System.currentTimeMillis())
+                    if (isDownloadLine && p > bestPct.get() + 0.05f) { bestPct.set(p); last.set(System.currentTimeMillis()) }
                     if (p >= 99.9f) finishing.set(true)
+                    // YouTube refusing the file: stop now and let the next method try, instead of minutes of silent retries.
+                    if (stallSec != null && (line.contains("HTTP Error 403") || line.contains("403: Forbidden"))) {
+                        forbidden.set(true); kill()
+                    }
                     onLine0?.invoke(p, eta, line)
                 }
                 cont.invokeOnCancellation { try { YoutubeDL.getInstance().destroyProcessById(pid) } catch (_: Throwable) { } }
@@ -188,7 +198,8 @@ class Engine(
                         if (cont.isActive) cont.resumeWith(Result.success(res.out ?: ""))
                     } catch (e: YoutubeDL.CanceledException) {
                         if (cont.isActive) cont.resumeWith(Result.failure(
-                            if (timedOut.get()) EngineException("ERROR: timed out") else StoppedException()))
+                            if (forbidden.get()) EngineException("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+                            else if (timedOut.get()) EngineException("ERROR: timed out (no progress)") else StoppedException()))
                     } catch (e: Throwable) {
                         if (cont.isActive) cont.resumeWith(Result.failure(EngineException(e.message ?: e.javaClass.simpleName, e)))
                     } finally {
@@ -341,10 +352,10 @@ class Engine(
             req.addOption("--newline")
             req.addOption("--write-info-json")
             req.addOption("--no-write-playlist-metafiles")
-            req.addOption("--retries", "10")
-            req.addOption("--fragment-retries", "10")
-            req.addOption("--retry-sleep", "http:exp=1:20")
-            req.addOption("--retry-sleep", "fragment:exp=1:20")
+            req.addOption("--retries", "4")
+            req.addOption("--fragment-retries", "6")
+            req.addOption("--retry-sleep", "http:exp=1:8")
+            req.addOption("--retry-sleep", "fragment:exp=1:8")
             req.addOption("--continue")
             if (speedLimitKb > 0) req.addOption("--limit-rate", "${speedLimitKb}K")
             if (subtitles && !choice.isAudio) {
@@ -352,7 +363,7 @@ class Engine(
                 req.addOption("--sub-langs", "en.*,ar.*,-live_chat")
                 req.addOption("--convert-subs", "srt")
             }
-            run(req, id, null, onLine, stallSec = 240)
+            run(req, id, null, onLine, stallSec = 90)
             val files = dir.listFiles()?.filter { f ->
                 f.isFile && !f.name.endsWith(".part") && !f.name.endsWith(".ytdl") && !f.name.contains(".temp.") &&
                     !f.name.endsWith(".json") && !Regex("""\.f\d+\.\w+$""").containsMatchIn(f.name)

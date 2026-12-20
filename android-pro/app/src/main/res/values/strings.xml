@@ -151,4 +151,11 @@
     <string name="ch_failed">Failed downloads</string>
     <string name="n_done">Download complete</string>
     <string name="n_failed">Download failed</string>
+    <string name="log">Log</string>
+    <string name="copy">Copy</string>
+    <string name="step_connecting">connecting…</string>
+    <string name="step_reading">reading video info…</string>
+    <string name="step_starting">starting download…</string>
+    <string name="step_retrying">retrying…</string>
+    <string name="step_other_method">trying another method…</string>
 </resources>
