@@ -69,6 +69,7 @@ import com.videoflow.pro.R
 import com.videoflow.pro.core.Choice
 import com.videoflow.pro.core.Formats
 import com.videoflow.pro.core.LinkResult
+import com.videoflow.pro.core.Links
 import com.videoflow.pro.core.Progress
 import com.videoflow.pro.data.DlState
 import com.videoflow.pro.data.DownloadItem
@@ -110,7 +111,10 @@ fun HomeScreen(vm: MainViewModel, onSettings: () -> Unit, onOpenDownloads: () ->
                     onClick = {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                        if (!t.isNullOrBlank()) vm.setInput(t.trim())
+                        if (!t.isNullOrBlank()) {
+                            vm.setInput(t.trim())
+                            if (Links.parse(t) is LinkResult.Ok) vm.submit(t.trim())
+                        }
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp).testTag("pasteBtn"), shape = RoundedCornerShape(18.dp),
                 ) {
@@ -136,7 +140,7 @@ fun HomeScreen(vm: MainViewModel, onSettings: () -> Unit, onOpenDownloads: () ->
         }
     }
 
-    if (st.sheet && st.info != null) ChoiceSheet(st.info!!, vm)
+    if (st.sheet && st.info != null) ChoiceSheet(st.info!!, st.detailsLoading, vm)
     st.duplicate?.let { (info, choice) ->
         AlertDialog(
             onDismissRequest = vm::dismissDuplicate,
@@ -236,11 +240,12 @@ fun statusLine(item: DownloadItem): String = when (item.state) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun ChoiceSheet(info: VideoInfo, vm: MainViewModel) {
+private fun ChoiceSheet(info: VideoInfo, loading: Boolean, vm: MainViewModel) {
     val s by vm.settings.collectAsState()
-    val start = remember(info) { vm.defaultChoice(s, info) }
-    var format by remember(info) { mutableStateOf(start.format) }
-    var quality by remember(info) { mutableStateOf(if (start.isAudio) Formats.resolveQuality(s.quality.takeIf { it != "audio" } ?: "best", info.heights) else start.quality) }
+    // Keyed on the link, so the choice survives when the full quality list replaces the quick preview.
+    val start = remember(info.url) { vm.defaultChoice(s, info) }
+    var format by remember(info.url) { mutableStateOf(start.format) }
+    var quality by remember(info.url) { mutableStateOf(if (start.isAudio) "best" else start.quality) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = vm::dismissSheet, sheetState = sheetState) {
@@ -267,11 +272,21 @@ private fun ChoiceSheet(info: VideoInfo, vm: MainViewModel) {
                 }
             }
             val audio = format in Formats.AUDIO_FORMATS
-            if (!audio && info.heights.isNotEmpty()) {
-                Text(stringResource(R.string.quality), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            if (!audio && (info.heights.isNotEmpty() || loading)) {
+                Row(Modifier.padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.quality), style = MaterialTheme.typography.labelLarge)
+                    if (loading) {
+                        Spacer(Modifier.width(10.dp))
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp).testTag("qualitiesLoading"), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.checking_qualities), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                // While the real list loads, the usual heights can already be picked (yt-dlp takes the closest one below).
+                val heights = info.heights.ifEmpty { listOf(2160, 1080, 720, 480, 360) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = quality == "best", onClick = { quality = "best" }, label = { Text(stringResource(R.string.q_best) + " · " + Formats.heightLabel(info.heights.first())) }, modifier = Modifier.testTag("q_best"))
-                    info.heights.filter { it >= 144 }.distinctBy { Formats.heightLabel(it) }.take(8).forEach { h ->
+                    FilterChip(selected = quality == "best", onClick = { quality = "best" }, label = { Text(stringResource(R.string.q_best) + if (info.heights.isNotEmpty()) " · " + Formats.heightLabel(info.heights.first()) else "") }, modifier = Modifier.testTag("q_best"))
+                    heights.filter { it >= 144 }.distinctBy { Formats.heightLabel(it) }.take(8).forEach { h ->
                         FilterChip(selected = quality == h.toString(), onClick = { quality = h.toString() }, label = { Text(Formats.heightLabel(h)) }, modifier = Modifier.testTag("q_$h"))
                     }
                 }

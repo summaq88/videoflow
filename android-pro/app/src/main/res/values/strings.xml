@@ -21,6 +21,7 @@
     <string name="queue_for_later">Queue for later</string>
     <string name="more_fmt">+%1$d more</string>
     <string name="format">Format</string>
+    <string name="checking_qualities">Checking available qualities…</string>
     <string name="quality">Quality</string>
     <string name="q_best">Best</string>
     <string name="q_audio">Audio only</string>

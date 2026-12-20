@@ -21,6 +21,7 @@
     <string name="queue_for_later">إضافة للانتظار</string>
     <string name="more_fmt">+%1$d أخرى</string>
     <string name="format">الصيغة</string>
+    <string name="checking_qualities">جارٍ التحقق من الجودات المتاحة…</string>
     <string name="quality">الجودة</string>
     <string name="q_best">الأفضل</string>
     <string name="q_audio">صوت فقط</string>

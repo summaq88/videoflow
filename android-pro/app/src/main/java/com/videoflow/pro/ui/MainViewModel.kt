@@ -16,6 +16,7 @@ import com.videoflow.pro.engine.EngineException
 import com.videoflow.pro.engine.VideoInfo
 import com.videoflow.pro.work.EnqueueResult
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,7 @@ data class HomeState(
     val busy: Boolean = false,
     val info: VideoInfo? = null,
     val sheet: Boolean = false,
+    val detailsLoading: Boolean = false,
     val error: HomeError? = null,
     val duplicate: Pair<VideoInfo, Choice>? = null,
 )
@@ -55,7 +57,7 @@ class MainViewModel : ViewModel() {
 
     fun setInput(s: String) { _state.value = _state.value.copy(input = s, error = null) }
     fun dismissError() { _state.value = _state.value.copy(error = null) }
-    fun dismissSheet() { _state.value = _state.value.copy(sheet = false) }
+    fun dismissSheet() { job?.cancel(); _state.value = _state.value.copy(sheet = false, detailsLoading = false, busy = false) }
     fun dismissDuplicate() { _state.value = _state.value.copy(duplicate = null) }
 
     /** Download button / shared link. */
@@ -75,16 +77,38 @@ class MainViewModel : ViewModel() {
                 if (Graph.policy.awaitAllowed(3_000) == null) {
                     _state.value = _state.value.copy(busy = false, error = HomeError(ErrorKind.NO_ALLOWED_NETWORK, null, platform, url = url)); return@launch
                 }
-                val info = Graph.engine.analyze(url, platform)
-                if (info.isLive) {
-                    _state.value = _state.value.copy(busy = false, error = HomeError(ErrorKind.LIVE, null, platform)); return@launch
+                // Analyzed recently → instant.
+                Graph.engine.cached(url)?.let { info -> showOrStart(s, info, loading = false); return@launch }
+
+                // Full analysis (qualities) runs in the background while the quick preview opens the sheet at once.
+                val full = async { try { Result.success(Graph.engine.analyze(url, platform)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) } }
+                val q = Graph.preview.quick(url, platform)
+                val quick = VideoInfo(
+                    url = url, platform = platform, id = Graph.preview.youtubeId(url), title = q?.title ?: fallbackTitle(url),
+                    uploader = q?.author, durationSec = null,
+                    thumbnail = q?.thumbnail ?: Graph.preview.youtubeId(url)?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
+                    heights = emptyList(), hasAudio = true, hasVideo = true, isLive = false, extractor = null, infoPath = null,
+                    mode = if (platform == Platform.YOUTUBE) "asl@4" else "def@4", approxBytes = null,
+                )
+                if (!s.askBeforeDownload) {
+                    // No questions asked: start right away; the download job does its own extraction.
+                    full.cancel()
+                    showOrStart(s, quick, loading = false)
+                    return@launch
                 }
-                if (s.askBeforeDownload) {
-                    _state.value = _state.value.copy(busy = false, info = info, sheet = true)
-                } else {
-                    _state.value = _state.value.copy(busy = false, info = info)
-                    start(info, defaultChoice(s, info), force = false)
+                showOrStart(s, quick, loading = true)
+                val r = full.await()
+                if (_state.value.info?.url != url) return@launch
+                r.onSuccess { info ->
+                    if (info.isLive) _state.value = _state.value.copy(sheet = false, detailsLoading = false, info = null, error = HomeError(ErrorKind.LIVE, null, platform))
+                    else _state.value = _state.value.copy(info = info, detailsLoading = false)
+                }.onFailure { e ->
+                    val out = (e as? EngineException)?.output ?: (e.message ?: "")
+                    val kind = Errors.classify(out).let { if (it == ErrorKind.UNKNOWN && out.contains("engine:")) ErrorKind.ENGINE else it }
+                    _state.value = _state.value.copy(sheet = false, detailsLoading = false, info = null, error = HomeError(kind, null, platform, Errors.detail(out)))
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: EngineException) {
                 val kind = Errors.classify(e.output).let { if (it == ErrorKind.UNKNOWN && e.output.contains("engine:")) ErrorKind.ENGINE else it }
                 _state.value = _state.value.copy(busy = false, error = HomeError(kind, null, ok.platform, Errors.detail(e.output)))
@@ -94,15 +118,27 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    private fun fallbackTitle(url: String): String = try {
+        val u = java.net.URI(url); (u.host ?: "").removePrefix("www.") + (u.path ?: "").take(40)
+    } catch (_: Exception) { url }
+
+    private fun showOrStart(s: AppSettings, info: VideoInfo, loading: Boolean) {
+        if (s.askBeforeDownload) _state.value = _state.value.copy(busy = false, info = info, sheet = true, detailsLoading = loading)
+        else { _state.value = _state.value.copy(busy = false, info = info); start(info, defaultChoice(s, info), force = false) }
+    }
+
     fun cancelAnalyze() { job?.cancel(); _state.value = _state.value.copy(busy = false) }
 
     fun defaultChoice(s: AppSettings, info: VideoInfo): Choice {
         if (s.format in Formats.AUDIO_FORMATS) return Choice(s.format, "audio")
         if (s.quality == "audio" || !info.hasVideo) return Choice("mp3", "audio")
-        return Choice(s.format, Formats.resolveQuality(s.quality, info.heights))
+        // Qualities not known yet (quick preview): ask for the preferred height; yt-dlp takes the closest below it.
+        return Choice(s.format, if (info.heights.isEmpty()) s.quality else Formats.resolveQuality(s.quality, info.heights))
     }
 
-    fun start(info: VideoInfo, choice: Choice, force: Boolean) {
+    fun start(info0: VideoInfo, choice: Choice, force: Boolean) {
+        // Started from the quick preview: use the full analysis if it has finished meanwhile (saves one yt-dlp run).
+        val info = if (info0.infoPath == null) Graph.engine.cached(info0.url) ?: info0 else info0
         viewModelScope.launch {
             when (val r = Graph.repo.enqueue(info.url, info.platform, choice, info, force)) {
                 is EnqueueResult.Added -> {

@@ -47,6 +47,30 @@ class PlatformTest {
         assertEquals(DlState.COMPLETED, done.state); assertTrue(size > 0)
     }
 
+    /** How fast the sheet can open (quick preview) and how long the full quality list takes. */
+    @Test fun p00_speed() = runBlocking {
+        T.baseline(); Graph.engine.awaitReady(); Graph.engine.warmUp()
+        val rows = ArrayList<String>()
+        var slowPreview = false
+        for ((name, url, p) in listOf(
+            Triple("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", com.videoflow.pro.core.Platform.YOUTUBE),
+            Triple("tiktok", "https://www.tiktok.com/@patroxofficial/video/6742501081818877190", com.videoflow.pro.core.Platform.TIKTOK),
+            Triple("direct", T.SMALL, com.videoflow.pro.core.Platform.DIRECT),
+        )) {
+            val t0 = System.currentTimeMillis()
+            val q = Graph.preview.quick(url, p)
+            val tq = System.currentTimeMillis() - t0
+            val t1 = System.currentTimeMillis()
+            val full = try { Graph.engine.analyze(url, p).let { "${it.mode} ${it.heights.size} qualities" } } catch (e: Exception) { "failed: ${e.message?.take(80)}" }
+            val tf = System.currentTimeMillis() - t1
+            val t2 = System.currentTimeMillis(); Graph.engine.analyze(url, p); val tc = System.currentTimeMillis() - t2
+            if (tq > 3000) slowPreview = true
+            rows += "$name: preview ${tq} ms (\"${q?.title?.take(30)}\"), full analysis ${tf} ms ($full), again ${tc} ms"
+        }
+        T.report("speed", if (slowPreview) "FAIL" else "PASS", rows.joinToString("; "))
+        assertTrue("preview slower than 3 s: $rows", !slowPreview)
+    }
+
     @Test fun p01_youtube() = check("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     @Test fun p02_youtubeShorts() = check("youtube_shorts", "https://www.youtube.com/shorts/dQw4w9WgXcQ", quality = "240")
     @Test fun p03_instagramReel() = check("instagram_reel", "https://www.instagram.com/reel/Chunk8-jurw/")

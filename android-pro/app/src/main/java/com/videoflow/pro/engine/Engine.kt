@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -128,10 +129,12 @@ class Engine(
         if (platform != Platform.YOUTUBE) return
         when (m.substringBefore('@')) {
             // Clients that need no JavaScript (QuickJS proved too slow / unreliable for YouTube's challenge on phones).
-            "asl" -> req.addOption("--extractor-args", "youtube:player_client=android_sdkless")
-            "and" -> req.addOption("--extractor-args", "youtube:player_client=android")
-            "vr" -> req.addOption("--extractor-args", "youtube:player_client=android_vr")
-            "def" -> { } // yt-dlp's own defaults, without a JS runtime
+            // skip=hls,translated_subs: fewer requests (HLS manifests and translated captions are not used).
+            // player_skip=webpage,configs: android_sdkless talks to the API directly, saving a ~1 MB page download.
+            "asl" -> req.addOption("--extractor-args", "youtube:player_client=android_sdkless;player_skip=webpage,configs;skip=hls,translated_subs")
+            "and" -> req.addOption("--extractor-args", "youtube:player_client=android;skip=hls,translated_subs")
+            "vr" -> req.addOption("--extractor-args", "youtube:player_client=android_vr;skip=hls,translated_subs")
+            "def" -> req.addOption("--extractor-args", "youtube:skip=hls,translated_subs") // yt-dlp's defaults, no JS runtime
             "tv" -> { // last resort: web/TV clients with QuickJS solving the challenge
                 jsRuntime()?.let { req.addOption("--js-runtimes", "quickjs:$it") }
                 req.addOption("--remote-components", "ejs:github")
@@ -223,29 +226,77 @@ class Engine(
      * Analyze. For YouTube, methods are tried in turn while YouTube blocks or refuses the request
      * (bot check, 403, missing formats); after a bot check the engine is updated once and the first methods retried.
      */
+    private val infoCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, VideoInfo>>()
+
+    /** Recently analyzed links open instantly (20 minutes). */
+    fun cached(url: String): VideoInfo? = infoCache[url]?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second
+
     suspend fun analyze(url: String, platform: Platform): VideoInfo {
-        if (platform != Platform.YOUTUBE) return info(url, platform, "def@4", 75)
+        cached(url)?.let { return it }
+        val r = if (platform != Platform.YOUTUBE) info(url, platform, "def@4", 75) else analyzeYoutube(url)
+        infoCache[url] = System.currentTimeMillis() to r
+        return r
+    }
+
+    /**
+     * YouTube: methods run two at a time in parallel and the first to succeed wins (the other is stopped), so a slow
+     * or blocked method no longer costs its whole timeout. After a bot check the engine updates once and starts over.
+     */
+    private suspend fun analyzeYoutube(url: String): VideoInfo {
         var last: EngineException? = null
         var updated = false
-        var methods = youtubeMethods()
+        var stages = youtubeMethods().chunked(2)
         var i = 0
-        while (i < methods.size) {
-            val m = methods[i]
-            try {
-                return info(url, platform, m, if (m.startsWith("tv")) 120 else 60)
-            } catch (e: EngineException) {
-                last = e
-                val kind = com.videoflow.pro.core.Errors.classify(e.output)
-                Log.i(TAG, "YouTube method $m failed: $kind ${com.videoflow.pro.core.Errors.detail(e.output)}")
-                if (!isMethodProblem(kind)) throw e
-                if (kind == com.videoflow.pro.core.ErrorKind.BOT_CHECK && !updated) {
-                    updated = true
-                    if (updateAfterBlock()) { methods = youtubeMethods(); i = 0; continue }
-                }
+        while (i < stages.size) {
+            val res = race(url, stages[i])
+            res.first?.let { return it }
+            val errs = res.second
+            last = errs.lastOrNull() ?: last
+            val kinds = errs.map { com.videoflow.pro.core.Errors.classify(it.output) }
+            errs.forEachIndexed { k, e -> Log.i(TAG, "YouTube ${stages[i].getOrNull(k)} failed: ${kinds[k]} ${com.videoflow.pro.core.Errors.detail(e.output)}") }
+            // A real answer about the video (private, removed, age limit…) – no other method will change it.
+            kinds.firstOrNull { !isMethodProblem(it) }?.let { k -> throw errs[kinds.indexOf(k)] }
+            if (com.videoflow.pro.core.ErrorKind.BOT_CHECK in kinds && !updated) {
+                updated = true
+                if (updateAfterBlock()) { stages = youtubeMethods().chunked(2); i = 0; continue }
             }
             i++
         }
         throw last ?: EngineException("ERROR: no method worked")
+    }
+
+    private suspend fun race(url: String, methods: List<String>): Pair<VideoInfo?, List<EngineException>> = kotlinx.coroutines.coroutineScope {
+        val ch = kotlinx.coroutines.channels.Channel<Result<VideoInfo>>(methods.size)
+        val jobs = methods.map { m ->
+            launch {
+                val r = try { Result.success(info(url, Platform.YOUTUBE, m, if (m.startsWith("tv")) 90 else 35)) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Throwable) { Result.failure(e) }
+                ch.trySend(r)
+            }
+        }
+        val errs = ArrayList<EngineException>()
+        repeat(methods.size) {
+            val r = ch.receive()
+            r.getOrNull()?.let { info -> jobs.forEach { it.cancel() }; return@coroutineScope info to errs }
+            val e = r.exceptionOrNull()
+            errs += (e as? EngineException) ?: EngineException("ERROR: ${e?.message}")
+        }
+        null to errs
+    }
+
+    /** Loads Python + yt-dlp once so the first real request starts fast. */
+    suspend fun warmUp() {
+        if (!awaitReady()) return
+        withContext(Dispatchers.IO) {
+            try {
+                val t0 = System.currentTimeMillis()
+                val req = YoutubeDLRequest(emptyList<String>()); req.addOption("--version")
+                val out = (YoutubeDL.getInstance().execute(req, "warm-" + System.nanoTime(), null).out ?: "").trim().lines().lastOrNull() ?: ""
+                if (out.isNotBlank()) cachedVersion = out
+                Log.i(TAG, "warm-up ${System.currentTimeMillis() - t0} ms ($out)")
+            } catch (_: Throwable) { }
+        }
     }
 
     /** Diagnostics only: runs yt-dlp with --skip-download so its step-by-step output reaches [onLine]. */

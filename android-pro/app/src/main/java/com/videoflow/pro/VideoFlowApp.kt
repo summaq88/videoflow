@@ -31,17 +31,19 @@ class VideoFlowApp : Application() {
         Graph.scope.launch {
             try { Graph.repo.reconcile() } catch (e: Exception) { Log.w("VFApp", "reconcile", e) }
         }
-        // Keep the engine current (sites change often). Only over the allowed network, and never mid-download.
-        Graph.scope.launch {
-            delay(8_000)
-            val busy = Graph.dao.all().any { it.state == DlState.DOWNLOADING || it.state == DlState.PROCESSING }
-            if (!busy) try { Log.i("VFApp", "engine update: " + Graph.engine.update(force = false)) } catch (e: Exception) { Log.i("VFApp", "engine update skipped: ${e.message}") }
-        }
+        // Load Python + yt-dlp once at start so the first "Download" is fast.
+        Graph.scope.launch { Graph.engine.warmUp() }
 
         // "Background downloading" off → pause when the app leaves the screen, resume when it comes back.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 Graph.scope.launch { if (!Graph.settings.get().background) Graph.repo.pauseAllForBackground() }
+                // Keep the engine current (sites change often) – only while the app is in the background, so it
+                // never delays a request, only over the allowed network, and never mid-download.
+                Graph.scope.launch {
+                    val busy = Graph.dao.all().any { it.state == DlState.DOWNLOADING || it.state == DlState.PROCESSING }
+                    if (!busy) try { Log.i("VFApp", "engine update: " + Graph.engine.update(force = false)) } catch (e: Exception) { Log.i("VFApp", "engine update skipped: ${e.message}") }
+                }
             }
             override fun onStart(owner: LifecycleOwner) {
                 Graph.scope.launch { Graph.repo.resumeBackgroundPaused() }

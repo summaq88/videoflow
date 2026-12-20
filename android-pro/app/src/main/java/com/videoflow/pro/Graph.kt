@@ -31,5 +31,6 @@ object Graph {
     val engine by lazy { Engine(app, policy, proxy, accounts) }
     val publisher by lazy { Publisher(app) }
     val thumbs by lazy { Thumbs(app, proxy) }
+    val preview by lazy { com.videoflow.pro.engine.Preview(proxy) }
     val repo by lazy { DownloadRepository(app) }
 }
