@@ -1,0 +1,4 @@
+package: name='com.videoflow.pro' versionCode='7' versionName='1.0.6' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'35'
+application-label:'VideoFlow'
+native-code: 'arm64-v8a' 'armeabi-v7a'

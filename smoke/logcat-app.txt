@@ -1,0 +1,60 @@
+12-20 20:38:58.559 D/AndroidRuntime( 7088): Shutting down VM
+12-20 20:38:58.561 I/AndroidRuntime( 7088): NOTE: attach of thread 'binder:7088_2' failed
+12-20 20:39:02.453 D/AndroidRuntime( 7106): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:02.457 I/AndroidRuntime( 7106): Using default boot image
+12-20 20:39:02.457 I/AndroidRuntime( 7106): Leaving lock profiling enabled
+12-20 20:39:02.540 D/AndroidRuntime( 7106): Calling main entry com.android.commands.content.Content
+12-20 20:39:02.548 D/AndroidRuntime( 7106): Shutting down VM
+12-20 20:39:02.552 I/AndroidRuntime( 7106): NOTE: attach of thread 'binder:7106_1' failed
+12-20 20:39:06.450 D/AndroidRuntime( 7119): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:06.454 I/AndroidRuntime( 7119): Using default boot image
+12-20 20:39:06.454 I/AndroidRuntime( 7119): Leaving lock profiling enabled
+12-20 20:39:06.541 D/AndroidRuntime( 7119): Calling main entry com.android.commands.content.Content
+12-20 20:39:06.545 D/AndroidRuntime( 7119): Shutting down VM
+12-20 20:39:10.435 D/AndroidRuntime( 7132): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:10.439 I/AndroidRuntime( 7132): Using default boot image
+12-20 20:39:10.439 I/AndroidRuntime( 7132): Leaving lock profiling enabled
+12-20 20:39:10.524 D/AndroidRuntime( 7132): Calling main entry com.android.commands.content.Content
+12-20 20:39:10.530 D/AndroidRuntime( 7132): Shutting down VM
+12-20 20:39:10.533 I/AndroidRuntime( 7132): NOTE: attach of thread 'binder:7132_1' failed
+12-20 20:39:14.424 D/AndroidRuntime( 7145): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:14.427 I/AndroidRuntime( 7145): Using default boot image
+12-20 20:39:14.427 I/AndroidRuntime( 7145): Leaving lock profiling enabled
+12-20 20:39:14.513 D/AndroidRuntime( 7145): Calling main entry com.android.commands.content.Content
+12-20 20:39:14.519 D/AndroidRuntime( 7145): Shutting down VM
+12-20 20:39:14.524 I/AndroidRuntime( 7145): NOTE: attach of thread 'binder:7145_2' failed
+12-20 20:39:18.415 D/AndroidRuntime( 7159): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:18.419 I/AndroidRuntime( 7159): Using default boot image
+12-20 20:39:18.419 I/AndroidRuntime( 7159): Leaving lock profiling enabled
+12-20 20:39:18.504 D/AndroidRuntime( 7159): Calling main entry com.android.commands.content.Content
+12-20 20:39:18.511 D/AndroidRuntime( 7159): Shutting down VM
+12-20 20:39:18.514 I/AndroidRuntime( 7159): NOTE: attach of thread 'binder:7159_2' failed
+12-20 20:39:22.405 D/AndroidRuntime( 7173): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:22.409 I/AndroidRuntime( 7173): Using default boot image
+12-20 20:39:22.409 I/AndroidRuntime( 7173): Leaving lock profiling enabled
+12-20 20:39:22.494 D/AndroidRuntime( 7173): Calling main entry com.android.commands.content.Content
+12-20 20:39:22.499 D/AndroidRuntime( 7173): Shutting down VM
+12-20 20:39:22.502 I/AndroidRuntime( 7173): NOTE: attach of thread 'binder:7173_1' failed
+12-20 20:39:26.395 D/AndroidRuntime( 7186): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:26.399 I/AndroidRuntime( 7186): Using default boot image
+12-20 20:39:26.399 I/AndroidRuntime( 7186): Leaving lock profiling enabled
+12-20 20:39:26.499 D/AndroidRuntime( 7186): Calling main entry com.android.commands.content.Content
+12-20 20:39:26.506 D/AndroidRuntime( 7186): Shutting down VM
+12-20 20:39:26.509 I/AndroidRuntime( 7186): NOTE: attach of thread 'binder:7186_2' failed
+12-20 20:39:30.406 D/AndroidRuntime( 7203): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:30.410 I/AndroidRuntime( 7203): Using default boot image
+12-20 20:39:30.410 I/AndroidRuntime( 7203): Leaving lock profiling enabled
+12-20 20:39:30.495 D/AndroidRuntime( 7203): Calling main entry com.android.commands.content.Content
+12-20 20:39:30.502 D/AndroidRuntime( 7203): Shutting down VM
+12-20 20:39:30.506 I/AndroidRuntime( 7203): NOTE: attach of thread 'binder:7203_2' failed
+12-20 20:39:34.410 D/AndroidRuntime( 7217): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:34.414 I/AndroidRuntime( 7217): Using default boot image
+12-20 20:39:34.414 I/AndroidRuntime( 7217): Leaving lock profiling enabled
+12-20 20:39:34.505 D/AndroidRuntime( 7217): Calling main entry com.android.commands.content.Content
+12-20 20:39:34.512 D/AndroidRuntime( 7217): Shutting down VM
+12-20 20:39:34.520 I/AndroidRuntime( 7217): NOTE: attach of thread 'binder:7217_1' failed
+12-20 20:39:38.411 D/AndroidRuntime( 7230): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-20 20:39:38.414 I/AndroidRuntime( 7230): Using default boot image
+12-20 20:39:38.414 I/AndroidRuntime( 7230): Leaving lock profiling enabled
+12-20 20:39:38.503 D/AndroidRuntime( 7230): Calling main entry com.android.commands.content.Content
+12-20 20:39:38.508 D/AndroidRuntime( 7230): Shutting down VM

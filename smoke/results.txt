@@ -1,0 +1,4 @@
+PASS install_signed_release
+PASS launch_release
+FAIL release_analyze: text="" text="" text="" text="" text="" text="" text="" text="" text="" text="" text="VideoFlow" text="" text="" text="" text="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" text="" text="" text="" text="" text="Paste from clipboard" 
+FAIL release_real_download
