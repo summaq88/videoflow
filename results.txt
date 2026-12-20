@@ -1,0 +1,15 @@
+q=1080 client=android_sdkless;player_skip=webpage,configs rc=0 time=2s bytes=33905167 fmt=399+140 
+q=720 client=android_sdkless;player_skip=webpage,configs rc=0 time=2s bytes=21082307 fmt=398+140 [download]  56.7% of   16.78MiB at  403.44MiB/s ETA 00:00
+q=360best client=android_sdkless;player_skip=webpage,configs rc=1 time=1s bytes=0 fmt= ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+q=1080 client=android_sdkless rc=0 time=1s bytes=33905167 fmt=399+140 
+q=720 client=android_sdkless rc=0 time=2s bytes=21082307 fmt=398+140 
+q=360best client=android_sdkless rc=1 time=1s bytes=0 fmt= ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+q=1080 client=default rc=0 time=2s bytes=33905167 fmt=399+140 
+q=720 client=default rc=0 time=2s bytes=21082307 fmt=398+140 
+q=360best client=default rc=1 time=2s bytes=0 fmt= ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+q=1080 client=android rc=0 time=1s bytes=11829048 fmt=18 
+q=720 client=android rc=0 time=1s bytes=11829048 fmt=18 
+q=360best client=android rc=0 time=1s bytes=11829048 fmt=18 
+q=1080 client=android_vr rc=1 time=1s bytes=0 fmt=18 WARNING: [youtube] dQw4w9WgXcQ: android_vr client https formats require a GVS PO Token which was not provided. They will be skipped as they 
+q=720 client=android_vr rc=1 time=2s bytes=0 fmt=18 WARNING: [youtube] dQw4w9WgXcQ: android_vr client https formats require a GVS PO Token which was not provided. They will be skipped as they 
+q=360best client=android_vr rc=1 time=0s bytes=0 fmt=18 WARNING: [youtube] dQw4w9WgXcQ: android_vr client https formats require a GVS PO Token which was not provided. They will be skipped as they 
