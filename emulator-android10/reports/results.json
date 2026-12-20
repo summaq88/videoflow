@@ -1,0 +1,107 @@
+[
+ {
+  "test": "engine_starts",
+  "status": "PASS",
+  "detail": "yt-dlp 2025.11.12, QuickJS=true",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799150042
+ },
+ {
+  "test": "direct_download_playback",
+  "status": "PASS",
+  "detail": "file=Big_Buck_Bunny_360_10s_1MB.mp4 size=991017 durationMs=10000 path=Download\/VideoFlow\/ 640x360",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799157343
+ },
+ {
+  "test": "pause_resume",
+  "status": "PASS",
+  "detail": "partialAtPause=1446841 firstProgressAfterResume=0.22799999 finalSize=4999379",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799189818
+ },
+ {
+  "test": "network_interruption_resume",
+  "status": "PASS",
+  "detail": "stateAfterLoss=QUEUED partial=1139453 finalSize=4999379",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799235345
+ },
+ {
+  "test": "wifi_only",
+  "status": "PASS",
+  "detail": "stateWithoutWifi=WAITING_NETWORK bytesFrozen=1343856 cellularBytesDelta=0 wifiBytes=25156002",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799276877
+ },
+ {
+  "test": "mobile_only",
+  "status": "PASS",
+  "detail": "cellularBytes=1001104 wifiBytes=0; with data off allowed=null",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799280809
+ },
+ {
+  "test": "wifi_and_mobile",
+  "status": "PASS",
+  "detail": "withWifi=WIFI afterWifiOff=CELLULAR, both downloads completed",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799287452
+ },
+ {
+  "test": "screen_off_doze",
+  "status": "PASS",
+  "detail": "completed with screen off (POWER MANAGER (dumpsys power)\n\nPower Manager State:\n  Settings power_manager_constants:\n    no_cached_wake_locks=true\n  mDirty=0x0\n  mWakefulness=Asleep\n  mWakefulnessChanging=false\n  mIsPowered=false\n  mPlugType=0\n  mBatteryLevel=100\n  mBatteryLevelWhenDreamStarted=0\n  mDockState=0\n  mStayOn=false\n  mProximityPositive=false\n  mBootCompleted=true\n  mSystemReady=true\n  mHalAutoSuspendModeEnabled=true\n  mHalInteractiveModeEnabled=false\n  mWakeLockSummary=0x0\n  mNotifyLongScheduled=+43s749ms\n  mNotifyLongDispatched=-1s853ms\n  mNotifyLongNextCheck=+43s749ms\n  mUserActivitySummary=0x0\n  mRequestWaitForNegativeProximity=false\n  mSandmanScheduled=false\n  mSandmanSummoned=false\n  mBatteryLevelLow=false\n  mLightDeviceIdleMode=false\n  mDeviceIdleMode=true\n  mDeviceIdleWhitelist=[2000, 10056, 10058, 10114, 10118, 10120]\n  mDeviceIdleTempWhitelist=[10118]\n  mLastWakeTime=0 (239882 ms ago)\n  mLastSleepTime=224428 (15454 ms ago)\n  mLastSleepReason=sleep_button\n  mLastUserActivityTime=224243 (15639 ms ago)\n  mLastUserActivityTimeNoChangeLights=26302 (213580 ms ago)\n  mLastInteractivePowerHintTime=225101 (14781 ms ago)\n  mLastScreenBrightnessBoostTime=0 (239882 ms ago)\n  mScreenBrightnessBoostInProgress=false\n  mDisplayReady=true\n  mHoldingWakeLockSuspendBlocker=false\n  mHoldingDisplaySuspendBlocker=false\n\nSettings and Configuration:\n  mDecoupleHalAutoSuspendModeFromDisplayConfig=false\n  mDecoupleHalInteractiveModeFromDisplayConfig=false\n  mWakeUpWhenPluggedOrUnpluggedConfig=false\n  mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig=false\n  mTheaterModeEnabled=false\n  mSuspendWhenScreenOffDueToProximityConfig=false\n  mDreamsSupportedConfig=true\n  mDreamsEnabledByDefaultConfig=true\n  mDreamsActivatedOnSleepByDefaultConfig=false\n  mDreamsActivatedOnDockByDefaultConfig=true\n  mDreamsEnabledOnBatteryConfig=false\n  mDreamsBatteryLevelMinimumWhenPoweredConfig=-1\n  mDreamsBatteryLevelMinimumWhenNotPoweredConfig=15\n  mDreamsBatteryLevelDrainCutoffConfig=5\n  mDreamsEnabledSetting=true\n  mDreamsActivateOnSleepSetting=false\n  mDreamsActivateOnDockSetting=true\n  mDozeAfterScreenOff=false\n  mMinimumScreenOffTimeoutConfig=10000\n  mMaximumScreenDimDurationConfig=7000\n  mMaximumScreenDimRatioConfig=0.20000005\n  mScreenOffTimeoutSetting=2147483647\n  mSleepTimeoutSetting=-1\n  mMaximumScreenOffTimeoutFromDeviceAdmin=9223372036854775807 (enforced=false)\n  mStayOnWhilePluggedInSetting=1\n  mScreenBrightnessSetting=0\n  mScreenBrightnessModeSetting=0\n  mScreenBrightnessOverrideFromWindowManager=-1\n  mUserActivityTimeoutOverrideFromWindowManager=-1\n  mUserInactiveOverrideFromWindowManager=false\n  mDozeScreenStateOverrideFromDreamManager=0\n  mDrawWakeLockOverrideFromSidekick=false\n  mDozeScreenBrightnessOverrideFromDreamManager=-1\n  mScreenBrightnessSettingMinimum=10\n  mScreenBrightnessSettingMaximum=255\n  mScreenBrightnessSettingDefault=102\n  mDoubleTapWakeEnabled=false\n  mIsVrModeEnabled=false\n  mForegroundProfile=0\n\nSleep timeout: -1 ms\nScreen off timeout: 2147483647 ms\nScreen dim duration: 7000 ms\n\nUID states (changing=false changed=false):\n  UID 1000:   ACTIVE  count=0 state=0\n  UID 1001:   ACTIVE  count=0 state=0\n  UID 1068:   ACTIVE  count=0 state=0\n  UID 1073:   ACTIVE  count=0 state=0\n  UID u0a54: INACTIVE  count=0 state=20\n  UID u0a56:   ACTIVE  count=0 state=6\n  UID u0a61: INACTIVE  count=0 state=20\n  UID u0a71:   ACTIVE  count=0 state=6\n  UID u0a74:   ACTIVE  count=0 state=20\n  UID u0a86:   ACTIVE  count=0 state=7\n  UID u0a101: INACTIVE  count=0 state=20\n  UID u0a102: INACTIVE  count=0 state=20\n  UID u0a105: INACTIVE  count=0 state=20\n  UID u0a106: INACTIVE  count=0 state=20\n  UID u0a107:   ACTIVE  count=0 state=6\n  UID u0a113:   ACTIVE  count=0 state=0\n  UID u0a117: INACTIVE  count=0 state=20\n  UID u0a118:   ACTIVE  count=0 state=6\n  UID u0a120: INACTIVE  count=0 state=11\n  UID u0a122:   ACTIVE  count=0 state=3\n  UID u0a129: INACTIVE  count=0 state=20\n  UID u0a131: INACTIVE  count=0 state=20\n  UID u0a133:   ACTIVE  count=0 state=8\n  UID u0a138: INACTIVE  count=0 state=20\n  UID u0a140: INACTIVE  count=0 state=20\n  UID u0a142: INACTIVE  count=0 state=20\n  UID u0a146:   ACTIVE  count=0 state=5\n\nLooper state:\n  Looper (PowerManagerService, tid 37) {c73909c}\n    Message 0: { when=+43s749ms what=4 target=com.android.server.power.PowerManagerService$PowerManagerHandler }\n    (Total messages: 1, polling=true, quitting=false)\n\nWake Locks: size=0\n\nSuspend Blockers: size=4\n  PowerManagerService.WakeLocks: ref count=0\n  PowerManagerService.Display: ref count=0\n  PowerManagerService.Broadcasts: ref count=0\n  PowerManagerService.WirelessChargerDetector: ref count=0\n\nDisplay Power: state=OFF\n\nBattery saving stats:\n  Battery Saver is currently: OFF\n    Last OFF time: 2026-12-20 20:41:29.143 -15s355ms\n    Times enabled: 0\n\n  Drain stats:\n                     Battery saver OFF                          ON\n  NonDoze NonIntr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n             Intr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n  Deep    NonIntr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n             Intr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n  Light   NonIntr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n             Intr:      0m      0mAh(  0%)      0.0mAh\/h          0m      0mAh(  0%)      0.0mAh\/h\n\nBattery saver policy (*NOTE* they only apply when battery saver is ON):\n  Settings: battery_saver_constants\n    value: \n  Settings: (overlay)\n    value: \n  Adaptive Settings: battery_saver_adaptive_constants\n    value: \n  Adaptive Device Specific Settings: battery_saver_adaptive_device_specific_constants\n    value: \n  mAccessibilityEnabled=true\n  mPolicyLevel=0\n\n  Policy 'full'\n    advertise_is_enabled=true\n    vibration_disabled:config=true\n    vibration_disabled:effective=false\n    animation_disabled=false\n    fullbackup_deferred=true\n    keyvaluebackup_deferred=true\n    firewall_disabled=false\n    datasaver_disabled=true\n    launch_boost_disabled=true\n    adjust_brightness_disabled=true\n    adjust_brightness_factor=0.5\n    gps_mode=2\n    force_all_apps_standby=true\n    force_background_check=true\n    optional_sensors_disabled=true\n    aod_disabled=true\n    soundtrigger_disabled=true\n    quick_doze_enabled=true\n    enable_night_mode=true\n    Interactive File values:\n\n    Noninteractive File values:\n\n  Policy 'default adaptive'\n    advertise_is_enabled=false\n    vibration_disabled:config=false\n    vibration_disabled:effective=false\n    animation_disabled=false\n    fullbackup_deferred=false\n    keyvaluebackup_deferred=false\n    firewall_disabled=true\n    datasaver_disabled=true\n    launch_boost_disabled=false\n    adjust_brightness_disabled=true\n    adjust_brightness_factor=1.0\n    gps_mode=0\n    force_all_apps_standby=false\n    force_background_check=false\n    optional_sensors_disabled=false\n    aod_disabled=false\n    soundtrigger_disabled=false\n    quick_doze_enabled=false\n    enable_night_mode=false\n    Interactive File values:\n\n    Noninteractive File values:\n\n  Policy 'current adaptive'\n    advertise_is_enabled=false\n    vibration_disabled:config=false\n    vibration_disabled:effective=false\n    animation_disabled=false\n    fullbackup_deferred=false\n    keyvaluebackup_deferred=false\n    firewall_disabled=true\n    datasaver_disabled=true\n    launch_boost_disabled=false\n    adjust_brightness_disabled=true\n    adjust_brightness_factor=1.0\n    gps_mode=0\n    force_all_apps_standby=false\n    force_background_check=false\n    optional_sensors_disabled=false\n    aod_disabled=false\n    soundtrigger_disabled=false\n    quick_doze_enabled=false\n    enable_night_mode=false\n    Interactive File values:\n\n    Noninteractive File values:\n\nBattery saver state machine:\n  Enabled=false\n    full=false\n    adaptive=false\n  mState=1\n  mLastChangedIntReason=0\n  mLastChangedStrReason=null\n  mBootCompleted=true\n  mSettingsLoaded=true\n  mBatteryStatusSet=true\n  mIsPowered=false\n  mBatteryLevel=100\n  mIsBatteryLevelLow=false\n  mSettingBatterySaverEnabled=false\n  mSettingBatterySaverEnabledSticky=false\n  mSettingBatterySaverStickyAutoDisableEnabled=true\n  mSettingBatterySaverStickyAutoDisableThreshold=90\n  mSettingBatterySaverTriggerThreshold=0\n  mBatterySaverStickyBehaviourDisabled=false\n  mLastAdaptiveBatterySaverChangedExternallyElapsed=0\nAttentionDetector:\n mMaximumExtensionMillis=240000\n mMaxAttentionApiTimeoutMillis=2000\n mLastUserActivityTime(excludingAttention)=225101\n mAttentionServiceSupported=false\n mRequested=false\n\nProfile power states: size=0\n\nWireless Charger Detector State:\n  mGravitySensor={Sensor name=\"Gravity Sensor\", vendor=\"AOSP\", version=3, type=9, maxRange=19.6133, resolution=2.480159E-4, power=12.7, minDelay=10000}\n  mPoweredWirelessly=false\n  mAtRest=false\n  mRestX=0.0, mRestY=0.0, mRestZ=0.0\n  mDetectionInProgress=false\n  mDetectionStartTime=0 (never)\n  mMustUpdateRestPosition=false\n  mTotalSamples=0\n  mMovingSamples=0\n  mFirstSampleX=0.0, mFirstSampleY=0.0, mFirstSampleZ=0.0\n  mLastSampleX=0.0, mLastSampleY=0.0, mLastSampleZ=0.0) and doze forced (Now forced in to deep idle mode)",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799304850
+ },
+ {
+  "test": "duplicate_detection",
+  "status": "PASS",
+  "detail": "second request → AlreadyDone",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799306636
+ },
+ {
+  "test": "unsupported_links",
+  "status": "PASS",
+  "detail": "private address refused; example.com → UNSUPPORTED",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799313565
+ },
+ {
+  "test": "platform_youtube",
+  "status": "PASS",
+  "detail": "\"Rick Astley - Never Gonna Give You Up (Official Vi\" qualities=[2160,1440,1080,720,480,360,240,144] chose=360 size=9174812 dur=213s analyze=4s 640x360",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799328319
+ },
+ {
+  "test": "youtube_1080",
+  "status": "PASS",
+  "detail": "1920x1080 32 MB in 12s (method asl@4)",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799346466
+ },
+ {
+  "test": "youtube_no_info_0_to_100",
+  "status": "PASS",
+  "detail": "first progress after 12.929s, 100% after 14s; video info ready in 5253 ms (method asl@4); selecting format; steps logged in order=true",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799363115
+ },
+ {
+  "test": "offline_playback",
+  "status": "FAIL",
+  "detail": "network off (Wi-Fi and mobile data); frame at 1:00 decoded=false nullxnull; duration 213s; MediaPlayer played 2820 ms (playing=true)",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799396777
+ },
+ {
+  "test": "ui_youtube_best",
+  "status": "PASS",
+  "detail": "sheet after 2472 ms; downloaded 3840x2160 232 MB",
+  "device": "Android SDK built for x86_64",
+  "time": 1797799452378
+ }
+]

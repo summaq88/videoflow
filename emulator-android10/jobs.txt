@@ -1,0 +1,60 @@
+    10146: {com.videoflow.pro}
+    10147: {com.videoflow.pro.test}
+  
+  #u0a109/234835807 from u0a109
+    ACTIVE, within quota, 600000ms remaining in quota
+--
+  Timer{<0>com.videoflow.pro} NOT active, 0 running bg jobs
+  
+  Cached execution stats:
+    <0>com.google.android.youtube
+--
+    <0>com.videoflow.pro
+      ACTIVE: expirationTime=86625180, windowSizeMs=600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, jobCountExpirationTime=0, jobCountInRateLimitingWindow=0, sessionCountExpirationTime=0, sessionCountInRateLimitingWindow=0
+    <0>com.android.settings
+      ACTIVE: expirationTime=86625180, windowSizeMs=600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, jobCountExpirationTime=0, jobCountInRateLimitingWindow=0, sessionCountExpirationTime=0, sessionCountInRateLimitingWindow=0
+--
+  u0a146 / com.videoflow.pro:
+    14x pending 24% 13x active 12% 1x active-top
+    11x canceled, 2x constraints, 1x device_idle
+  Max concurrency: 6 total, 1 foreground
+--
+        -4m46s239ms  STOP-P: #u0a146/1 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService canceled
+        -4m45s073ms   START: #u0a142/1033 com.google.android.apps.photos/.dbprocessor.impl.DatabaseProcessorJobService
+        -4m45s071ms  STOP-P: #u0a142/1033 com.google.android.apps.photos/.dbprocessor.impl.DatabaseProcessorJobService app called jobFinished
+        -4m38s723ms   START: #u0a146/2 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -4m34s872ms  STOP-P: #1000/801 android/com.android.server.pm.BackgroundDexOptService app called jobFinished
+        -4m24s478ms  STOP-P: #u0a146/2 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -4m24s437ms   START: #u0a131/102 com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionJobService
+        -4m24s432ms   START: #u0a122/49 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -4m24s406ms START-P: #u0a122/2 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+--
+        -4m23s436ms   START: #u0a146/3 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -4m19s173ms   START: #u0a122/-21 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -4m19s157ms  STOP-P: #u0a122/15 DownloadManager:com.android.providers.downloads app called jobFinished
+        -4m17s188ms  STOP-P: #u0a146/3 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService constraints
+        -4m15s423ms  STOP-P: #u0a122/-21 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService canceled
+        -4m14s523ms   START: #u0a142/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+        -4m14s507ms  STOP-P: #u0a142/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService canceled
+--
+        -3m38s266ms   START: #u0a146/5 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -3m33s508ms  STOP-P: #u0a146/5 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService constraints
+        -3m29s149ms   START: #u0a142/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+        -3m29s141ms  STOP-P: #u0a142/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService canceled
+        -3m08s259ms   START: #u0a146/6 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m57s580ms  STOP-P: #u0a146/6 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -2m56s662ms   START: #u0a146/7 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m54s400ms  STOP-P: #u0a146/7 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -2m52s474ms   START: #u0a146/8 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m50s357ms  STOP-P: #u0a146/8 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -2m49s288ms   START: #u0a146/9 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m46s753ms  STOP-P: #u0a146/9 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -2m46s023ms   START: #u0a146/10 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m44s205ms  STOP-P: #u0a146/10 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService device_idle
+        -2m44s180ms  STOP-P: #u0a105/200 com.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService device_idle
+        -2m26s161ms   START: #u0a142/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+        -2m26s158ms   START: #u0a105/200 com.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService
+--
+        -2m14s473ms   START: #u0a146/11 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m06s317ms  STOP-P: #u0a146/11 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -2m00s344ms   START: #u0a146/12 com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService

@@ -1,0 +1,38 @@
+  Timer<REG>{<0>com.videoflow.pro} NOT active, 0 running bg jobs
+  
+  Timer<REG>{<0>com.google.android.settings.intelligence} NOT active, 0 running bg jobs
+  
+--
+    <0>com.videoflow.pro: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.android.settings: ShrinkableDebits { debit tally: 0, bucket: 6 }
+    <0>com.google.android.settings.intelligence: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.google.android.projection.gearhead: ShrinkableDebits { debit tally: 0, bucket: 0 }
+--
+  10192: {com.videoflow.pro}
+
+Current stats at 2026-12-20-20-57-03 (-1m14s285ms) over +1m14s285ms:
+  Max concurrency: 12 total, 0 foreground
+--
+  u0a192 / com.videoflow.pro:
+    1x pending 53% 1x active 
+    1x canceled
+
+--
+          -43s273ms   START: #u0a192/41 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+          -43s273ms  STOP-P: #u0a140/1573857706 com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService app called jobFinished
+          -43s258ms   START: #u0a129/1017 com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService
+          -42s228ms  STOP-P: #u0a140/1573857705 com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.internal.jobs.impl.GrowthKitJobService app called jobFinished
+--
+           -3s822ms    STOP: #u0a192/41 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService canceled
+
+Pending queue:
+  None
+--
+      a9197d1 {androidx.work.systemjobscheduler} #u0a192/41 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+      u0a192 tag=*job*/@androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService#41
+      Source: uid=u0a192 user=0 pkg=com.videoflow.pro
+      JobInfo:
+        Service: com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        Priority: 400 [HIGH]
+        Flags: 2
+        Internal flags: 1 HAS_FOREGROUND_EXEMPTION

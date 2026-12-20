@@ -1,0 +1,60 @@
+  Timer<REG>{<0>com.videoflow.pro} NOT active, 0 running bg jobs
+  
+  Timer<REG>{<0>com.google.android.settings.intelligence} NOT active, 0 running bg jobs
+  
+--
+  TopAppTimer{<0>com.videoflow.pro} NOT active
+  TopAppTimer{<0>com.google.android.apps.nexuslauncher} started at 476281 (8341ms ago)
+    com.google.android.apps.nexuslauncher.NexusLauncherActivity
+  TopAppTimer{<0>com.google.android.googlesdksetup} NOT active
+  TopAppTimer{<0>com.videoflow.pro.test} NOT active
+  
+  Cached execution stats:
+    <0>com.google.android.youtube
+--
+    <0>com.videoflow.pro.test: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.google.android.contacts: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.google.android.gms: ShrinkableDebits { debit tally: 0, bucket: 6 }
+    <0>com.google.android.tts: ShrinkableDebits { debit tally: 0, bucket: 0 }
+--
+    <0>com.videoflow.pro: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.android.settings: ShrinkableDebits { debit tally: 0, bucket: 6 }
+    <0>com.google.android.settings.intelligence: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    <0>com.google.android.projection.gearhead: ShrinkableDebits { debit tally: 0, bucket: 0 }
+--
+  10192: {com.videoflow.pro}
+  10193: {com.videoflow.pro.test}
+
+Current stats at 2026-12-20-20-38-26 (-7m38s903ms) over +7m38s903ms:
+  Max concurrency: 12 total, 1 foreground
+--
+  u0a192 / com.videoflow.pro:
+    8x pending 1x active 61% 7x active-top
+    2x canceled, 6x successful_finish
+
+--
+        -5m48s102ms   START: #u0a192/1 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -5m43s574ms   START: #u0a132/-43 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -5m43s548ms   START: #u0a132/-43 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -5m43s543ms    STOP: #u0a132/-43 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService canceled
+--
+        -5m25s258ms    STOP: #u0a192/1 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -5m22s070ms   START: #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -5m21s675ms    STOP: #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService canceled
+        -5m13s471ms    STOP: #u0a132/-1000008 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService canceled
+--
+        -5m02s247ms   START: #u0a192/2 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -4m39s443ms    STOP: #u0a192/2 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService canceled
+        -4m15s916ms   START: #u0a192/3 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -3m53s770ms    STOP: #u0a192/3 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -3m33s701ms   START: #u0a192/4 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -3m30s164ms    STOP: #u0a192/4 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -3m21s615ms   START: #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+        -3m21s451ms    STOP: #u0a132/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService canceled
+        -3m14s375ms   START: #u0a192/5 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService
+        -2m25s353ms   START: #u0a128/7 com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService
+        -2m25s341ms    STOP: #u0a128/7 com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService app called jobFinished
+        -1m45s143ms    STOP: #u0a128/200 com.google.android.dialer/com.android.voicemail.impl.scheduling.TaskSchedulerJobService app called jobFinished
+--
+        -1m08s759ms    STOP: #u0a192/5 @androidx.work.systemjobscheduler@com.videoflow.pro/androidx.work.impl.background.systemjob.SystemJobService canceled
+        -1m06s414ms   START: #u0a132/-43 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService

@@ -1,0 +1,4 @@
+  * Recent #0: Task{f38042d #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+  * Recent #1: Task{67e5cc0 #25 type=standard A=10192:com.videoflow.pro}
+  * Recent #2: Task{53156e6 #24 type=standard A=10193:com.videoflow.pro.test}
+  * Recent #3: Task{8c720ac #5 type=home A=1000:com.android.settings.FallbackHome}

@@ -1,0 +1,3 @@
+10
+Physical size: 1080x2220
+Physical density: 440
