@@ -172,6 +172,7 @@ class UiTest {
             waitTag("mobile_$id", 10_000)
             shot("phone_bot_block_card")
             compose.onNodeWithTag("mobile_$id").performClick()
+            assertTrue("tap did not restart the download", waitDb(15_000) { Graph.dao.get(id)?.let { it.state != DlState.FAILED && it.infoMode == "asl@4c" } == true })
             val ok = waitDb(600_000) { Graph.dao.get(id)?.state.let { it == DlState.COMPLETED || it == DlState.FAILED } }
             val d = runBlocking { Graph.dao.get(id) }
             val cell = Graph.proxy.cellularBytes.get() - cell0

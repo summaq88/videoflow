@@ -138,10 +138,6 @@ class NetworkPolicy(context: Context) {
             val c = try { cm.getNetworkCapabilities(n) } catch (_: Exception) { null }
             if (c == null) nets.remove(n) else nets[n] = c
         }
-        if (cellRequest != null) {
-            // A requested mobile network may not be in the list yet.
-            try { cm.allNetworks.forEach { n -> if (!nets.containsKey(n)) cm.getNetworkCapabilities(n)?.let { nets[n] = it } } } catch (_: Exception) { }
-        }
         val choice: AllowedNetwork? = when (mode) {
             NetMode.WIFI_ONLY -> nets.entries.filter { usable(it.value) && transportOf(it.value) == Transport.WIFI }
                 .sortedByDescending { it.value.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }
