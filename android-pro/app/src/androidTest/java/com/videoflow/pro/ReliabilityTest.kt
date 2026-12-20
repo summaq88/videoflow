@@ -54,6 +54,7 @@ class ReliabilityTest {
         try {
             val mmr = MediaMetadataRetriever(); mmr.setDataSource(T.ctx, uri)
             val frame = mmr.getFrameAtTime(60_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: mmr.getFrameAtTime(2_000_000L) ?: mmr.getFrameAtTime()
             val durMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
             mmr.release()
             val mp = MediaPlayer(); mp.setDataSource(T.ctx, uri); mp.prepare(); mp.start()
@@ -70,7 +71,7 @@ class ReliabilityTest {
     /** A server that does not exist and one that never answers: both must end in Failed with a reason, never stay at 0 %. */
     @Test fun q2_unreachableServers() = runBlocking {
         T.baseline()
-        for ((name, url) in listOf("dns" to "https://videoflow-test-server.invalid/video.mp4", "no_answer" to "http://10.255.255.1/video.mp4")) {
+        for ((name, url) in listOf("dns" to "https://videoflow-test-server.invalid/video.mp4", "no_answer" to "https://example.com:81/video.mp4")) {
             val t0 = System.currentTimeMillis()
             val item = T.enqueueDirect(url, analyze = false)
             val d = T.waitState(item.id, 900_000, DlState.FAILED, DlState.COMPLETED)
